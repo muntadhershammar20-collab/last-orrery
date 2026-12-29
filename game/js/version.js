@@ -1,1 +1,1 @@
-globalThis.ORRERY_VERSION = '6.9';
+globalThis.ORRERY_VERSION = '6.10';

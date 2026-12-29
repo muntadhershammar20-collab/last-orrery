@@ -164,6 +164,14 @@
   Q.keen = function () { return Q.upV('keen') + G.study('finds'); };
   /* what waits below in Marks. A floor pays about this much when you see most of it */
   Q.floorMarks = function (n) { return 62 * Math.pow(1.115, n - 1); };
+  /* from floor 15 down the Dungeon is meant to be punishing: foes and bosses take more beating, move, attack and shoot faster,
+     come in bigger crowds, every blow costs half a heart more and hearts seldom drop. Floors 1-14 get none of this.
+     A little less is piled on the deepest floors, which are steep already */
+  D.DG_HARD = 15;
+  Q.hard = function (n) {
+    if (n < D.DG_HARD) return null; var t = G.clamp((n - D.DG_HARD) / (D.DG_FLOORS - D.DG_HARD), 0, 1);
+    return { hp: 1.4 - 0.2 * t, boss: 1.55 - 0.5 * t, hit: 1, speed: 1.2 - 0.12 * t, bossSpeed: 1.18 - 0.12 * t, shot: 1.2 - 0.12 * t, crowd: 1.2 - 0.05 * t, variant: 0.15 + 0.012 * n, heart: 0.4, hazard: 0.25 };
+  };
   /* whoever starts deeper finds supplies: one relic for every three floors skipped */
   Q.supplies = function (n) { return Math.floor((n - 1) / 2); };
 

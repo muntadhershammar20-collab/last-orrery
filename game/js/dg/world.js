@@ -45,6 +45,7 @@
   W.spawn = function (id, x, y, o) {
     var d = DG.foes[id] || DG.bosses[id]; if (!d) throw new Error('no foe ' + id); o = o || {}; var k = d.boss ? this.bossK || 1 : this.hpK || 1, e = { def: d, id: id, x: x, y: y, r: d.r || 7, vx: 0, vy: 0, mx: 0, my: 0, z: d.z || 0, fly: d.fly || 0, ghost: d.ghost || 0, face: Math.PI / 2, dir: 1, anim: 'idle', at: 0, white: 0, wait: 0, slowT: 0, burnT: 0, burnD: 0, stun: 0, inv: 0, phase: 0, tint: null, touch: d.touch === undefined ? 1 : d.touch, mass: d.mass || 1, seed: this.rand(), born: this.t, d: {}, scale: 1, hide: false, solid: d.solid !== false, sp: 1 };
     e.max = e.hp = Math.round((o.hp || d.hp) * k * (o.hpK || 1)); for (var q in o.set || {}) e[q] = o.set[q]; if (o.variant && DG.variants[o.variant]) { e.variant = o.variant; DG.variants[o.variant].make(e, this); }
+    if (this.hard) e.sp = (e.sp || 1) * (d.boss ? this.hard.bossSpeed : this.hard.speed);
     if (o.warn) { e.coming = o.warn; e.inv = o.warn; this.fx('arrive', x, y, { t: o.warn, r: e.r }); } if (d.init) d.init(e, this); if (d.ai) e.co = d.ai.call(d, e, this); this.foes.push(e); if (d.boss) { this.bossE = e; this.bossList = (this.bossList || []).filter(function (b) { return !b.dead && this.foes.indexOf(b) >= 0; }, this); this.bossList.push(e); } return e;
   };
   /* stronger kinds of ordinary foes, met from the seventh floor on */
@@ -86,7 +87,7 @@
   /* ---------- shots. o: { a angle, v speed, r, dmg, kind (its drawing), life, turn, acc, vmin, vmax, home, bounce, wave, delay, spin, x, y, after } ---------- */
   W.shoot = function (e, o) {
     if (this.shots.length > 520) return null; var s = this.free.pop() || {}, a = o.a === undefined ? (e ? this.ang(e) : 0) : o.a, off = o.off === undefined ? (e ? e.r * 0.8 : 0) : o.off;
-    s.x = (o.x === undefined ? e.x : o.x) + Math.cos(a) * off; s.y = (o.y === undefined ? e.y - (o.lift === undefined ? 0 : o.lift) : o.y) + Math.sin(a) * off; s.a = a; s.v = o.v === undefined ? 90 : o.v; s.r = o.r || 3.5; s.dmg = o.dmg || 1; s.kind = o.kind || 'seed'; s.life = o.life || 7; s.t = 0; s.turn = o.turn || 0; s.acc = o.acc || 0; s.vmin = o.vmin === undefined ? 0 : o.vmin; s.vmax = o.vmax || 400; s.home = o.home || 0; s.bounce = o.bounce || 0; s.wave = o.wave || 0; s.wf = o.wf || 5; s.delay = o.delay || 0; s.mine = !!o.mine; s.pierce = o.pierce || 0; s.hits = null; s.crit = !!o.crit; s.kb = o.kb || 0; s.big = !!o.big; s.after = o.after || null; s.ghost = !!o.ghost; s.spin = o.spin || 0; s.fx = o.fx || null; s.back = o.back || 0; s.w = o.w || null; s.color = o.color || null; s.stay = o.stay || 0; s.homeT = o.homeT || 9; s.gone = false; s.src = e || null; s.range = o.range || 0; s.sx = s.x; s.sy = s.y; s.tough = !!o.tough; s.orbit = o.orbit || null; this.shots.push(s); return s;
+    s.x = (o.x === undefined ? e.x : o.x) + Math.cos(a) * off; s.y = (o.y === undefined ? e.y - (o.lift === undefined ? 0 : o.lift) : o.y) + Math.sin(a) * off; s.a = a; s.v = o.v === undefined ? 90 : o.v; s.r = o.r || 3.5; s.dmg = o.dmg || 1; s.kind = o.kind || 'seed'; s.life = o.life || 7; s.t = 0; s.turn = o.turn || 0; s.acc = o.acc || 0; s.vmin = o.vmin === undefined ? 0 : o.vmin; s.vmax = o.vmax || 400; s.home = o.home || 0; s.bounce = o.bounce || 0; s.wave = o.wave || 0; s.wf = o.wf || 5; s.delay = o.delay || 0; s.mine = !!o.mine; s.pierce = o.pierce || 0; s.hits = null; s.crit = !!o.crit; s.kb = o.kb || 0; s.big = !!o.big; s.after = o.after || null; s.ghost = !!o.ghost; s.spin = o.spin || 0; s.fx = o.fx || null; s.back = o.back || 0; s.w = o.w || null; s.color = o.color || null; s.stay = o.stay || 0; s.homeT = o.homeT || 9; s.gone = false; s.src = e || null; s.range = o.range || 0; if (this.hard && !s.mine) { var q = this.hard.shot; s.v *= q; s.vmin *= q; s.vmax *= q; s.acc *= q; } s.sx = s.x; s.sy = s.y; s.tough = !!o.tough; s.orbit = o.orbit || null; this.shots.push(s); return s;
   };
   W.fan = function (e, n, spread, o) { var a = o.a === undefined ? this.ang(e) : o.a; for (var i = 0; i < n; i++) this.shoot(e, Object.assign({}, o, { a: a + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0) })); };
   W.ring = function (e, n, o) { var a = o.a === undefined ? this.rand() * TAU : o.a; for (var i = 0; i < n; i++) if (!o.gap || Math.abs(wrap(a + i / n * TAU - o.gap[0])) > o.gap[1]) this.shoot(e, Object.assign({}, o, { a: a + i / n * TAU })); };
@@ -133,7 +134,7 @@
   };
 
   /* ---------- hurting the player ---------- */
-  W.hurt = function (dmg, src, o) { var p = this.p; if (!p || p.dead || p.inv > 0 || p.safe > 0 || this.peace) return false; return p.hurt(dmg, src, o || {}); };
+  W.hurt = function (dmg, src, o) { var p = this.p; if (!p || p.dead || p.inv > 0 || p.safe > 0 || this.peace) return false; if (this.hard && dmg > 0 && dmg < 3) dmg += this.hard.hit; return p.hurt(dmg, src, o || {}); };
 
   /* ---------- one step of time ---------- */
   function run(me, x, dt) { if (x.wait > 0) { x.wait -= dt; if (x.wait > 0) return true; } for (var i = 0; i < 4; i++) { var r = x.co.next(); if (r.done) return false; if (r.value > 0) { x.wait += r.value; if (x.wait > 0) return true; } else return true; } return true; }
