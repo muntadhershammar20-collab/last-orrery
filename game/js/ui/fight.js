@@ -338,7 +338,7 @@
         actor('h' + sl, id, p.x, p.y, dt);
       }
       function fam(j) {
-        var f = st.fams[j], gs = G.petStage(G.petLv(f.id)), id = G.ui.petArt(f.id), big = id.slice(-2) === '_3' ? 2 : id.slice(-2) === '_2' ? 1 : 0, p = famPos(j), d3 = R.def(id), c = ELC[D.famById[f.id].el] || '#ffe07a'; if (!d3) return;
+        var f = st.fams[j], gs = G.petStage(G.petLv(f.id)), id = G.ui.petArt(f.id), age = /_(\d)(e\d)?$/.exec(id), big = age ? age[1] - 1 : 0, p = famPos(j), d3 = R.def(id), c = ELC[D.famById[f.id].el] || '#ffe07a'; if (!d3) return;
         if (gs > 3) glow(p.x, p.y - 18, 30 + gs * 5, c, 0.4); shadow(p.x, p.y + 1, (12 + big * 4) * l.ps, 0.28);
         /* an evolved pet carries its element about with it: a glow, and a mote for every evolution, circling */
         var ev = G.petEvo(f.id), mote = function (front) { for (var k = 0; k < ev; k++) { var a = time * 2.2 + j + k * Math.PI * 2 / ev; if ((Math.sin(a) > 0) !== front) continue; var mx = p.x + Math.cos(a) * 22 * l.ps, my = p.y - 17 * l.ps + Math.sin(a) * 7 * l.ps, z = Math.max(4, 5.5 * l.ps); ctx.fillStyle = '#2a1440'; ctx.fillRect(Math.round(mx - z / 2) - 1, Math.round(my - z / 2) - 1, Math.round(z) + 2, Math.round(z) + 2); ctx.fillStyle = c; ctx.fillRect(Math.round(mx - z / 2), Math.round(my - z / 2), Math.round(z), Math.round(z)); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(mx - z / 4), Math.round(my - z / 4), Math.max(1, Math.round(z / 3)), Math.max(1, Math.round(z / 3))); } };

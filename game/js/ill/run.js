@@ -168,11 +168,12 @@
   R.iconBig = function (name) { var ic = B.icons['i_' + name], im = R.img('art/icons.png'); if (!ic || !im.naturalWidth) return null; var q = ic[ic.length - 1]; return [im, q[1], q[2], q[0]]; };
   R.hasIcon = function (name) { return R.pixel ? !!B.icons['i_' + name] : !!K.defs['i_' + name]; };
 
-  /* the baked picture of an id that fits a square of n art pixels: [size, first cell, idle frames, attack frames] */
+  /* the baked picture of an id that fits a square of n art pixels: [size, first cell, idle frames, attack frames, which set of sheets] */
   function pickView(id, n) { var l = B.views && B.views[id], b = null; if (!l) return null; l.forEach(function (v) { if (v[0] <= n + 1 && (!b || v[0] > b[0])) b = v; }); return b || l[0]; }
-  function drawView(x, v, f, px, py) { var im = R.img('art/v' + v[0] + '.png'), T = v[0], c = Math.floor(2040 / T), k = v[1] + f; if (!im.complete || !im.naturalWidth) return false; x.imageSmoothingEnabled = false; x.drawImage(im, (k % c) * T, Math.floor(k / c) * T, T, T, px, py, T, T); return true; }
+  function viewImg(v) { return R.img('art/v' + v[0] + (v[4] || '') + '.png'); }
+  function drawView(x, v, f, px, py) { var im = viewImg(v), T = v[0], c = Math.floor(2040 / T), k = v[1] + f; if (!im.complete || !im.naturalWidth) return false; x.imageSmoothingEnabled = false; x.drawImage(im, (k % c) * T, Math.floor(k / c) * T, T, T, px, py, T, T); return true; }
   /* a fish in a tank: the small native sheet, turned the way it swims */
-  R.swim = function (x, id, u, px, py, flip) { var v = pickView(id, 50); if (!v) return; var im = R.img('art/v' + v[0] + '.png'), T = v[0], c = Math.floor(2040 / T), k = v[1] + Math.floor((((u % 1) + 1) % 1) * v[2]); if (!im.complete || !im.naturalWidth) return; x.imageSmoothingEnabled = false; x.save(); x.translate(Math.round(px), Math.round(py)); if (flip) x.scale(-1, 1); x.drawImage(im, (k % c) * T, Math.floor(k / c) * T, T, T, -T / 2, -T / 2, T, T); x.restore(); };
+  R.swim = function (x, id, u, px, py, flip) { var v = pickView(id, 50); if (!v) return; var im = viewImg(v), T = v[0], c = Math.floor(2040 / T), k = v[1] + Math.floor((((u % 1) + 1) % 1) * v[2]); if (!im.complete || !im.naturalWidth) return; x.imageSmoothingEnabled = false; x.save(); x.translate(Math.round(px), Math.round(py)); if (flip) x.scale(-1, 1); x.drawImage(im, (k % c) * T, Math.floor(k / c) * T, T, T, -T / 2, -T / 2, T, T); x.restore(); };
   var SHADE = '#43357a';
   /* draw a whole picture into a canvas, as tall as it can be without being scaled in the pixel edition */
   R.fit = function (x, id, size, cx, bottom) {

@@ -29,7 +29,9 @@
   D.FISH_UP = 30;
   D.fishUps = [
     up('rod', 'Rod', 'The green area is taller, a little less so for rare fish', 'rod', 30, 0), up('reel', 'Reel', 'Fish come in faster, a little less so for rare fish', 'reel', 34, 1), up('boat', 'Boat', 'Sails faster, and the water stays quiet a little less long. A new boat every 6 levels', 'boatwheel', 40, 3),
-    up('bait', 'Bait', 'Rare fish come more often, and fewer fish lose interest', 'bait', 45, 6)
+    up('bait', 'Bait', 'Rare fish come more often, and fewer fish lose interest', 'bait', 45, 6),
+    up('line', 'Line', 'The catch drains slower when the fish slips out of the green', 'line', 50, 4), up('hook', 'Hook', 'Every catch starts fuller, and broken armor leaves more of it', 'hook', 56, 9),
+    up('sinker', 'Sinker', 'Reaches the big ones: what you land is bigger, for more stars', 'sinker', 62, 15), up('scale', 'Scales', 'Weighed fair: fish you land by hand pay more gold', 'scale', 68, 20)
   ];
   D.upById = {}; D.fishUps.forEach(function (u) { D.upById[u.id] = u; });
   /* finds: they come to you as you catch more fish */
@@ -81,7 +83,13 @@
   var GEAR = [1, 1, 0.7, 0.45, 0.4];
   H.zone = function (f) { return Math.min(0.36, (D.reel.zone[f.tier] + 0.002 * GEAR[f.tier] * H.lv('rod')) * (1 + G.study('calm'))); };
   H.reelGain = function (f) { return D.reel.gain[f.tier] * (1 + 0.015 * GEAR[f.tier] * H.lv('reel')); };
-  H.fight = function (f) { return { f: f, t: 0, bar: 0.25, v: 0, fish: 0.35, aim: 0.5, rest: 0.6, p: 0.35, inT: 0, away: false, phase: 0, move: f.move === 'king' ? 'dart' : f.move, z: H.zone(f), gain: H.reelGain(f) * D.armor.quick[f.tier], plates: D.armor.plates[f.tier], left: D.armor.plates[f.tier], safe: 1.4, fresh: 0, str: 0.82 + 0.38 * Math.random() }; };
+  /* what the line, hook, sinker and scales are worth. Like the rod and reel, the line and hook help less against the rarest fish */
+  H.lineSlip = function (tier, L) { return 1 / (1 + 0.015 * GEAR[tier] * (L === undefined ? H.lv('line') : L)); };
+  H.hookStart = function (tier, L) { return 0.35 + 0.006 * GEAR[tier] * (L === undefined ? H.lv('hook') : L); };
+  H.hookAfter = function (tier) { return D.armor.after + 0.005 * GEAR[tier] * H.lv('hook'); };
+  H.sinkerSize = function (L) { return 0.6 * (L === undefined ? H.lv('sinker') : L); };
+  H.scalePay = function (L) { return 1 + 0.03 * (L === undefined ? H.lv('scale') : L); };
+  H.fight = function (f) { return { f: f, slip: H.lineSlip(f.tier), after: H.hookAfter(f.tier), t: 0, bar: 0.25, v: 0, fish: 0.35, aim: 0.5, rest: 0.6, p: H.hookStart(f.tier), inT: 0, away: false, phase: 0, move: f.move === 'king' ? 'dart' : f.move, z: H.zone(f), gain: H.reelGain(f) * D.armor.quick[f.tier], plates: D.armor.plates[f.tier], left: D.armor.plates[f.tier], safe: 1.4, fresh: 0, str: 0.82 + 0.38 * Math.random() }; };
   /* always somewhere the fish can get to: a spot past either end would hold it against that end for the rest of the fight */
   function newAim(x) { return G.clamp(spot(x), 0.04, 0.96); }
   function spot(x) {
@@ -100,8 +108,8 @@
     x.fish = G.clamp(x.fish, 0.03, 0.97); if (x.turn > 0) x.turn -= dt;
     /* your green area: hold to lift it, let go and it falls; it bounces a little off both ends */
     x.v += (hold ? 2.5 : -2.1) * dt; x.v *= Math.pow(0.16, dt); x.bar += x.v * dt; var lo = x.z / 2, hi = 1 - x.z / 2; if (x.bar < lo) { x.bar = lo; x.v = Math.abs(x.v) > 0.5 ? -x.v * 0.25 : 0; } if (x.bar > hi) { x.bar = hi; x.v = Math.abs(x.v) > 0.5 ? -x.v * 0.25 : 0; }
-    x.on = Math.abs(x.fish - x.bar) <= x.z / 2 + 0.012; if (x.on) { x.p += x.gain * dt; x.inT += dt; } else { x.p -= D.reel.drain[tier] * D.armor.slip[tier] * (x.t < x.safe + 0.2 ? 0.2 : 1) * dt; if (x.t > x.safe) x.away = true; }
-    if (x.p >= 1) { if (--x.left <= 0) return 'won'; x.p = D.armor.after; x.safe = x.t + D.armor.grace; x.fresh = x.t; return null; } /* a plate breaks */
+    x.on = Math.abs(x.fish - x.bar) <= x.z / 2 + 0.012; if (x.on) { x.p += x.gain * dt; x.inT += dt; } else { x.p -= D.reel.drain[tier] * D.armor.slip[tier] * x.slip * (x.t < x.safe + 0.2 ? 0.2 : 1) * dt; if (x.t > x.safe) x.away = true; }
+    if (x.p >= 1) { if (--x.left <= 0) return 'won'; x.p = x.after; x.safe = x.t + D.armor.grace; x.fresh = x.t; return null; } /* a plate breaks */
     return x.p <= 0 ? 'lost' : null;
   };
 
@@ -122,9 +130,9 @@
   /* land a fish by hand. q: share of the fight it spent in your green area; perfect: it never got out */
   H.land = function (id, q, golden, perfect) {
     var f = D.fishById[id], s = G.S, r = H.rec(id), first = !r, k = perfect ? 2 : 1; if (first) r = h().fish[id] = { n: 0, hand: 0, best: 0, stars: 0 };
-    var size = G.clamp(Math.round(22 + 45 * Math.random() + 25 * q + (perfect ? 10 : 0) + (golden ? 8 : 0)), 5, 100), n = H.has('twin') && Math.random() < 0.15 ? 2 : 1, stars = size >= 96 ? 3 : size >= 82 ? 2 : size >= 62 ? 1 : 0, up = stars > r.stars, record = size > r.best;
+    var size = G.clamp(Math.round(22 + 45 * Math.random() + 25 * q + (perfect ? 10 : 0) + (golden ? 8 : 0) + H.sinkerSize()), 5, 100), n = H.has('twin') && Math.random() < 0.15 ? 2 : 1, stars = size >= 96 ? 3 : size >= 82 ? 2 : size >= 62 ? 1 : 0, up = stars > r.stars, record = size > r.best;
     r.n += n; r.hand += n; r.best = Math.max(r.best, size); r.stars = Math.max(r.stars, stars); s.tally.hand += n; if (perfect) s.tally.perfect++; h().proud = perfect ? 1 : 0; if (stars === 3) s.tally.trophies++;
-    var pay = [G.grant('gold', H.goldOf(f) * n * k)]; G.petLearn('fish', TEACH[f.tier] * n * k * (H.has('school') ? 2 : 1)); G.learn('fish', n * (1 + 0.8 * f.tier) * (perfect ? 1.5 : 1));
+    var pay = [G.grant('gold', H.goldOf(f) * n * k * H.scalePay())]; G.petLearn('fish', TEACH[f.tier] * n * k * (H.has('school') ? 2 : 1)); G.learn('fish', n * (1 + 0.8 * f.tier) * (perfect ? 1.5 : 1));
     if (f.tier === 3) pay.push(G.grant('chest', 1)); if (f.tier === 4) { pay.push(G.grant('star', 1)); pay.push(G.grant('chest', 1, { tier: 3 })); }
     if (H.has('song')) h().song = 300; if (first || up || H.has('song')) G.dirty(); if (first) H.bookCheck(f.w); H.checkOpen(); if (f.tier >= 2) s.tally.rare += n; G.emit('catch', { id: id, first: first });
     return { id: id, n: n, size: size, stars: stars, trophy: stars === 3, perfect: perfect, first: first, record: record && !first, pay: pay.filter(function (p) { return p.n > 0; }) };

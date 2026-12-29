@@ -19,7 +19,7 @@
     else { q.wait -= dt; if (q.wait <= 0) { var to = q.x, room = -1, k, c, gap; for (k = 0; k < 6; k++) { c = lo + Math.random() * (hi - lo); gap = 1e9; herd.forEach(function (o) { if (o !== q && Math.abs(o.y - q.y) < 30) gap = Math.min(gap, Math.abs(o.tx - c)); }); if (gap > room) { room = gap; to = c; } } if (Math.abs(to - q.x) < 16) q.wait = 0.6; else { q.tx = to; q.walk = true; } } }
   }
   function drawCritter(x, q) {
-    var id = 'an_' + q.id, px = Math.round(q.x), o = q.flip && q.id !== 'bee' ? { flip: true } : null, wide = q.id === 'hen' ? 30 : 40;
+    var id = F.anArt(q.id), px = Math.round(q.x), o = q.flip && q.id !== 'bee' ? { flip: true } : null, wide = q.id === 'hen' ? 30 : 40;
     x.fillStyle = 'rgba(60,34,20,.22)'; x.fillRect(px - wide / 2 - 2, q.y - 2, wide + 4, 4);
     if (q.act > 0) R.draw(x, id, 'attack', 1 - q.act / 0.9, px, q.y, o);
     else if (q.walk && R.has(id + '_walk')) R.draw(x, id + '_walk', 'idle', q.ph % 1, px, q.y, o);
@@ -122,12 +122,16 @@
   /* ---------- the barn ---------- */
   /* what can be made better about one kind of animal */
   function upSheet(a, after) {
-    var bd = h('div', { class: 'anups' }), rows = [];
+    var bd = h('div', { class: 'anups' }), rows = [], grew = false, seen = F.anLook(a.id);
     function show(u, L) { return u.id === 'feed' ? G.fmt1(F.herd(a.id) * 60 / a.every * F.anSpeed() * (1 + u.v * L)) + ' an hour' : u.id === 'room' ? F.herd(a.id) * (6 + F.tree('barn') + u.v * L) + ' held' : '+' + G.pct(u.v * L) + ' price, ' + G.pct(F.tree('feed') + D.ANIMAL_DOUBLE * L) + ' double'; }
     function build() {
       U.clear(bd); rows = []; var w = h('div', { class: 'wallet' }, U.icon('coin', 22), h('b', { text: G.fmt(G.S.cur.gold) })); bd.appendChild(U.pin(w, function () { return U.icon('coin', 22); }, function () { return G.fmt(G.S.cur.gold) + ' gold'; }));
+      var look = F.anLook(a.id), next = D.ANIMAL_LOOKS[look], have = F.anLevels(a.id), now = look ? D.ANIMAL_LOOKS[look - 1] : null, bar = U.bar('mini'), from = now ? now.at : 0;
+      bar.set(next ? (have - from) / (next.at - from) : 1);
+      bd.appendChild(h('div', { class: 'card anlook' + (grew ? ' grew' : '') }, h('div', { class: 'anlook-pic' }, U.pic(F.anArt(a.id), 112)), h('div', { class: 'grow' }, h('b', { text: now ? now.name : 'Everyday ' + a.many.toLowerCase() }), h('small', { class: 'block', text: now ? 'Wearing ' + now.what + '.' : 'Upgrade them and their look changes.' }), bar, h('small', { class: 'block sub', text: next ? (next.at - have) + ' more upgrade' + (next.at - have === 1 ? '' : 's') + ' of any kind: ' + next.name.toLowerCase() : 'The coolest look there is.' }))));
+      grew = false;
       D.animalUps.forEach(function (u) {
-        var L = F.anUp(a.id, u.id), max = L >= D.ANIMAL_UP, b = U.buy('coin', function () { return F.anUpCost(a.id, u.id); }, gold, function () { if (!F.buyAnUp(a.id, u.id)) return false; G.sfx('level'); setTimeout(build, 0); }, { done: 'Best' }); rows.push(b);
+        var L = F.anUp(a.id, u.id), max = L >= D.ANIMAL_UP, b = U.buy('coin', function () { return F.anUpCost(a.id, u.id); }, gold, function () { if (!F.buyAnUp(a.id, u.id)) return false; var k = F.anLook(a.id); if (k > seen) { seen = k; grew = true; G.sfx('rare'); G.buzz(60); U.toast('New look: ' + D.ANIMAL_LOOKS[k - 1].name + '!', 'star'); } else G.sfx('level'); setTimeout(build, 0); }, { done: 'Best' }); rows.push(b);
         bd.appendChild(h('div', { class: 'row anuprow' }, h('div', { class: 'grow' }, h('b', { text: u.name + '  ' + L + '/' + D.ANIMAL_UP }), h('small', { class: 'block', text: u.text }), h('small', { class: 'block good', text: show(u, L) + (max ? '' : '  →  ' + show(u, L + 1)) })), b.el || b));
       });
       rows.forEach(function (b) { b.ref(); });
@@ -144,7 +148,7 @@
       if (D.animals.some(function (a) { return F.herd(a.id); })) { s.appendChild(all); rows.push(function () { var k = F.waiting(); U.set(allN, k ? G.fmt(k) + ' ready' : 'Nothing yet'); all.classList.toggle('off', !k); }); }
       D.animals.forEach(function (a) { var n = F.herd(a.id), open = F.level() >= a.at, g = U.goodsInfo(a.good); if (!open) { s.appendChild(h('div', { class: 'row shutrow' }, U.icon(ic(g.icon), 38), h('div', { class: 'grow' }, h('b', { text: a.many }), h('small', { class: 'block', text: 'From farm level ' + a.at })))); return; } var q = h('b'), bar = U.bar('mini'), col = U.btn([U.icon(ic(g.icon), 20), 'Collect'], 'gold small', function () { var k = F.collect(a.id); if (k) { G.sfx('pluck'); G.feel('click'); U.minor('+' + k + ' ' + g.name.toLowerCase(), ic(g.icon)); ref(); } else G.sfx('deny'); }), buy = U.buy('coin', function () { return F.anCost(a.id); }, gold, function () { if (!F.buyAnimal(a.id)) return false; setTimeout(build, 0); }, { done: 'Full', label: n ? 'One more' : 'First one' }), stars = h('small', { class: 'anstars' }), upB = n ? h('button', { class: 'btn small anup', type: 'button', onclick: function () { G.sfx('click'); upSheet(a, build); } }, U.icon(U.hasIcon('up') ? 'up' : 'star', 18), h('span', { text: 'Upgrade' }), stars) : null;
         function ref() { var x = F.animal(a.id), have = x ? Math.floor(x.q) : 0; U.set(q, n ? have + ' of ' + F.anCap(a.id) : ''); bar.set(n ? x.q / F.anCap(a.id) : 0); col.disabled = !have; col.classList.toggle('off', !have); buy.ref(); if (upB) { var lv = 0, can = false; D.animalUps.forEach(function (u) { lv += F.anUp(a.id, u.id); var c = F.anUpCost(a.id, u.id); if (c !== null && c <= G.S.cur.gold) can = true; }); U.set(stars, lv + '/' + D.ANIMAL_UP * D.animalUps.length); upB.classList.toggle('gold', can); } } rows.push(ref); ref();
-        s.appendChild(h('div', { class: 'card barnrow' }, h('div', { class: 'barnpic' }, R.has && R.has('an_' + a.id) ? U.pic('an_' + a.id, 74) : U.icon(ic(g.icon), 54)), h('div', { class: 'grow' }, h('div', { class: 't-name' }, h('b', { text: n > 1 ? n + ' ' + a.many.toLowerCase() : a.name }), ' ', h('small', { text: n ? G.fmt1(F.anRate(a.id)) + ' an hour' : 'makes ' + g.name.toLowerCase() })), n ? bar : null, h('div', { class: 'barnbtns' }, n ? h('span', { class: 'cnt' }, U.icon(ic(g.icon), 20), q) : null, n ? col : null, buy, upB)))); });
+        s.appendChild(h('div', { class: 'card barnrow' }, h('div', { class: 'barnpic' }, R.has && R.has('an_' + a.id) ? U.pic(F.anArt(a.id), 74) : U.icon(ic(g.icon), 54)), h('div', { class: 'grow' }, h('div', { class: 't-name' }, h('b', { text: n > 1 ? n + ' ' + a.many.toLowerCase() : a.name }), ' ', h('small', { text: n ? G.fmt1(F.anRate(a.id)) + ' an hour' : 'makes ' + g.name.toLowerCase() })), F.anLook(a.id) ? h('small', { class: 'block anlooktag', text: D.ANIMAL_LOOKS[F.anLook(a.id) - 1].name }) : null, n ? bar : null, h('div', { class: 'barnbtns' }, n ? h('span', { class: 'cnt' }, U.icon(ic(g.icon), 20), q) : null, n ? col : null, buy, upB)))); });
     } build(); cur = { update: function () { rows.forEach(function (r) { r(); }); } };
   }
 

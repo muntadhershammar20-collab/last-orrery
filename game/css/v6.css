@@ -310,3 +310,11 @@ html:not(.focus)[data-screen="hunt"] #screen { top: calc(52px + env(safe-area-in
 /* town milestones: five diamonds that fill as a building passes 5, 10, 15, 20 and 25 */
 .bmile { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 2px 0; } .bmile small { font-weight: 700; opacity: .8; }
 .bstars { display: inline-flex; gap: 5px; vertical-align: middle; padding: 2px 3px; } .bstars i { width: 10px; height: 10px; transform: rotate(45deg); background: #c9bfd6; border: 2px solid #2b1650; } .bstars i.on { background: #ffc83c; }
+
+/* upgraded animals: what they look like now, and what is next */
+.card.anlook { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; } .anlook-pic { flex: none; width: 118px; display: flex; justify-content: center; } .anlook .bar { margin: 6px 0 3px; } .anlook.grew { animation: anlookpop .6s ease-out; }
+.anlooktag { color: #7a3fc0; font-weight: 700; }
+@keyframes anlookpop { 0% { transform: scale(.9); filter: brightness(1.6); } 60% { transform: scale(1.04); } 100% { transform: scale(1); filter: none; } }
+
+/* gadgets: which one comes along */
+.gadrow .gadlv { white-space: nowrap; } .gadrow .gadtag, .gadrow .gadtake { display: inline-block; margin-top: 5px; } .gadrow .gadtake { min-height: 34px; padding: 3px 16px; }

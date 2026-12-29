@@ -83,7 +83,12 @@
   ]; D.ANIMAL_UP = 10; D.ANIMAL_DOUBLE = 0.03;
   F.anUp = function (id, k) { var a = F.animal(id); return (a && a.up && a.up[k]) || 0; };
   F.anUpCost = function (id, k) { var L = F.anUp(id, k); return !F.herd(id) || L >= D.ANIMAL_UP ? null : G.killGold(D.animalById[id].base + 14 + 18 * L) * 420; };
-  F.buyAnUp = function (id, k) { var c = F.anUpCost(id, k), a = F.animal(id); if (c === null || G.S.cur.gold < c) return false; G.S.cur.gold -= c; if (!a.up) a.up = {}; a.up[k] = (a.up[k] || 0) + 1; G.dirty(); return true; };
+  F.buyAnUp = function (id, k) { var c = F.anUpCost(id, k), a = F.animal(id); if (c === null || G.S.cur.gold < c) return false; G.S.cur.gold -= c; var was = F.anLook(id); if (!a.up) a.up = {}; a.up[k] = (a.up[k] || 0) + 1; G.dirty(); var now = F.anLook(id); if (now > was) G.emit('animalLook', { id: id, look: now }); return true; };
+  /* upgrades of any kind, added up, change what an animal looks like */
+  D.ANIMAL_LOOKS = [{ at: 6, name: 'Rebels', what: 'mohawks and dark glasses' }, { at: 15, name: 'Bikers', what: 'leather, studs and spiked collars' }, { at: 24, name: 'Robots', what: 'bolted metal and glowing eyes' }];
+  F.anLevels = function (id) { return D.animalUps.reduce(function (n, u) { return n + F.anUp(id, u.id); }, 0); };
+  F.anLook = function (id) { var n = F.anLevels(id); return D.ANIMAL_LOOKS.filter(function (q) { return n >= q.at; }).length; };
+  F.anArt = function (id, look) { var k = look === undefined ? F.anLook(id) : look; return 'an_' + id + (k ? '_t' + k : ''); };
   F.anEach = function (id) { return 6 + F.tree('barn') + 2 * F.anUp(id, 'room'); };
   F.anCap = function (id) { return F.herd(id) * F.anEach(id); };
   F.anRate = function (id) { return F.herd(id) * 60 / D.animalById[id].every * F.anSpeed() * (1 + 0.1 * F.anUp(id, 'feed')); };

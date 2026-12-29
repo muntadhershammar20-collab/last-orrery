@@ -205,7 +205,12 @@
   }
 
   /* ---------- gear: gold, and finds that come to you ---------- */
-  var STEP = { rod: 0.8, reel: 1.5, bait: 6 }; function upText(u) { var L = H.lv(u.id), k = STEP[u.id]; return u.desc + (k ? (L >= D.FISH_UP ? '. +' + G.fmt1(k * L) + '%' : '. ' + (L ? '+' + G.fmt1(k * L) + '% → ' : 'Next: ') + '+' + G.fmt1(k * (L + 1)) + '%') : ''); }
+  var WORTH = {
+    rod: function (L) { return '+' + G.fmt1(0.8 * L) + '%'; }, reel: function (L) { return '+' + G.fmt1(1.5 * L) + '%'; }, bait: function (L) { return '+' + G.fmt1(6 * L) + '%'; },
+    line: function (L) { return G.fmt1(100 * (1 - H.lineSlip(0, L))) + '% slower'; }, hook: function (L) { return 'starts ' + G.fmt1(100 * H.hookStart(0, L)) + '% full'; },
+    sinker: function (L) { return '+' + G.fmt1(H.sinkerSize(L)) + ' size'; }, scale: function (L) { return '+' + Math.round(100 * (H.scalePay(L) - 1)) + '% gold'; }
+  };
+  function upText(u) { var L = H.lv(u.id), w = WORTH[u.id]; return u.desc + (w ? (L >= D.FISH_UP ? '. ' + w(L) : '. ' + (L ? w(L) + ' → ' : 'Next: ') + w(L + 1)) : ''); }
   function upsTab() {
     var s = h('div', { class: 'scroll' }), rows = [], boat = null; body.appendChild(s);
     function boatRoad() { if (!boat) return; U.clear(boat); var id = H.boatId(); if (id < 5) boat.appendChild(U.road({ at: H.lv('boat'), from: (id - 1) * 6, to: id * 6, pic: U.pic('boat_' + (id + 1), 58, { still: true }), title: 'Next boat: Lv ' + id * 6, lines: [] })); }
