@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" data-edition="pixel" data-screen="hunt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>The Last Orrery</title>
+  <link rel="stylesheet" href="css/fonts-pixel.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/more.css">
+  <link rel="stylesheet" href="css/pixel.css">
+  <link rel="stylesheet" href="css/v3.css">
+  <link rel="stylesheet" href="css/v4.css">
+  <link rel="stylesheet" href="css/v5.css">
+  <link rel="stylesheet" href="css/v6.css">
+</head>
+<body>
+  <div id="splash"><b>The Last Orrery</b><i><u></u></i></div>
+  <div id="app"></div>
+  <div id="overlay"></div>
+  <div id="toasts"></div>
+  <script>window.G = window.G || {}; G.edition = 'pixel';</script>
+  <script src="js/version.js"></script>
+  <script src="js/core/util.js"></script>
+  <script src="js/core/hooks.js"></script>
+  <script src="js/core/data.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/stats.js"></script>
+  <script src="js/core/training.js"></script>
+  <script src="js/core/powers.js"></script>
+  <script src="js/core/combat.js"></script>
+  <script src="js/core/heroes.js"></script>
+  <script src="js/core/pets.js"></script>
+  <script src="js/core/gear.js"></script>
+  <script src="js/core/goals.js"></script>
+  <script src="js/core/artifacts.js"></script>
+  <script src="js/core/world.js"></script>
+  <script src="js/core/unlocks.js"></script>
+  <script src="js/core/harbor.js"></script>
+  <script src="js/core/guild.js"></script>
+  <script src="js/core/town.js"></script>
+  <script src="js/core/mine.js"></script>
+  <script src="js/core/ops.js"></script>
+  <script src="js/core/pantry.js"></script>
+  <script src="js/core/farm.js"></script>
+  <script src="js/core/academy.js"></script>
+  <script src="js/core/bosses.js"></script>
+  <script src="js/core/events.js"></script>
+  <script src="js/core/transcend.js"></script>
+  <script src="js/core/engine.js"></script>
+  <script src="js/core/goalsets.js"></script>
+  <script src="js/core/quests.js"></script>
+  <script src="js/core/dungeon.js"></script>
+  <script src="js/core/ready.js"></script>
+  <script src="art/manifest.js"></script>
+  <script src="js/px/palette.js"></script>
+  <script src="js/px/core.js"></script>
+  <script src="js/px/looks.js"></script>
+  <script src="js/px/font.js"></script>
+  <script src="js/ill/boxes.js"></script>
+  <script src="js/ill/run.js"></script>
+  <script src="js/ui/dom.js"></script>
+  <script src="js/ui/skin.js"></script>
+  <script src="js/ui/parts.js"></script>
+  <script src="js/ui/frames.js"></script>
+  <script src="js/ui/audio.js"></script>
+  <script src="js/ui/music.js"></script>
+  <script src="js/ui/voices.js"></script>
+  <script src="js/ui/wonders.js"></script>
+  <script src="js/ui/fight.js"></script>
+  <script src="js/ui/heroes.js"></script>
+  <script src="js/ui/powers.js"></script>
+  <script src="js/ui/hunt.js"></script>
+  <script src="js/ui/gear.js"></script>
+  <script src="js/ui/pets.js"></script>
+  <script src="js/ui/skills.js"></script>
+  <script src="js/ui/sky.js"></script>
+  <script src="js/ui/village.js"></script>
+  <script src="js/ui/harbor.js"></script>
+  <script src="js/ui/fleet.js"></script>
+  <script src="js/ui/town.js"></script>
+  <script src="js/ui/mine.js"></script>
+  <script src="js/ui/guild.js"></script>
+  <script src="js/ui/questbook.js"></script>
+  <script src="js/ui/goals.js"></script>
+  <script src="js/ui/away.js"></script>
+  <script src="js/ui/stats.js"></script>
+  <script src="js/ui/high.js"></script>
+  <script src="js/ui/farm.js"></script>
+  <script src="js/ui/weather.js"></script>
+  <script src="js/ui/loot.js"></script>
+  <script src="js/ui/menu.js"></script>
+  <script src="art/dg/manifest.js"></script>
+  <script src="js/dg/world.js"></script>
+  <script src="js/dg/gen.js"></script>
+  <script src="js/dg/hazards.js"></script>
+  <script src="js/dg/player.js"></script>
+  <script src="js/dg/run.js"></script>
+  <script src="js/dg/paint.js"></script>
+  <script src="js/dg/render.js"></script>
+  <script src="js/dg/play.js"></script>
+  <script src="js/dg/sound.js"></script>
+  <script src="js/dg/theme/ruins.js"></script>
+  <script src="js/dg/theme/caverns.js"></script>
+  <script src="js/dg/theme/cistern.js"></script>
+  <script src="js/dg/theme/crypt.js"></script>
+  <script src="js/dg/theme/forge.js"></script>
+  <script src="js/dg/theme/keep.js"></script>
+  <script src="js/dg/theme/clockwork.js"></script>
+  <script src="js/dg/theme/library.js"></script>
+  <script src="js/dg/theme/garden.js"></script>
+  <script src="js/dg/theme/hollow.js"></script>
+  <script src="js/dg/foe/ruins.js"></script>
+  <script src="js/dg/foe/caverns.js"></script>
+  <script src="js/dg/foe/cistern.js"></script>
+  <script src="js/dg/foe/crypt.js"></script>
+  <script src="js/dg/foe/forge.js"></script>
+  <script src="js/dg/foe/keep.js"></script>
+  <script src="js/dg/foe/clockwork.js"></script>
+  <script src="js/dg/foe/library.js"></script>
+  <script src="js/dg/foe/garden.js"></script>
+  <script src="js/dg/foe/hollow.js"></script>
+  <script src="js/ui/dungeon.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

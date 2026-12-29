@@ -1,0 +1,52 @@
+# The Last Orrery: music
+
+Twenty original pieces (six for the world above, fourteen for the Dungeon), composed as code and rendered from recorded instrument samples.
+All samples are CC0 1.0 (public domain dedication). They may be used in an app, also commercially, without credit.
+
+| Source | Where | Licence | Used for |
+|---|---|---|---|
+| VSCO 2 Community Edition (Versilian Studios / Sam Gossner) | github.com/sgossner/VSCO-2-CE | CC0 1.0 (LICENSE file in the repository) | string sections, solo violin, contrabass, flute, clarinet, oboe, bassoon, horn, trombone, trumpet, tuba |
+| Versilian Community Sample Library, VCSL (Versilian Studios) | github.com/sgossner/VCSL | CC0 1.0 (LICENSE file in the repository) | harps, piano, strumstick, alto recorder, glockenspiel, hand chimes, vibraphone, marimba, timpani, drums, shaker, tambourine, claps, triangle, cymbals, ocean drum; for the Dungeon also tenor recorder, ocarina, kalimba, darbuka, congas, bongos, woodblock, claves, ratchet, cabasa, anvil, brake drums, wind chimes |
+| FreePats Spanish Classical Guitar (roberto@zenvoid.org) | github.com/freepats/spanish-classical-guitar | CC0 1.0 (LICENSE file and README) | nylon guitar |
+
+The soft pad in `main` and `sea`, and the reverb in all pieces, are synthesised by our own code.
+The "celesta" of the Dungeon pieces is the VCSL vibraphone (hard mallets) played an octave higher. Anvil, brake drums, claves and ratchet were added for the Dungeon from the same VCSL repository
+(commit 7f9e4b50cf48; its README and LICENSE: CC0 1.0, "even make commercial software", no royalties, no credit). No other source was added.
+No voices, choir, organ or church bells are used. Credit is optional; VSCO 2 CE politely asks for one:
+"Samples: VSCO 2 Community Edition and VCSL by Versilian Studios; guitar by FreePats".
+
+| File | Instruments |
+|---|---|
+| main.ogg | flute, oboe, clarinet, horn, violins, violas, cellos, contrabass, piano, guitar, harp, hand chimes, glockenspiel, soft pad, frame drum, shaker, tambourine, cymbal |
+| town.ogg | alto recorder, clarinet, solo violin, flute, guitar, strumstick, folk harp, marimba, pizzicato strings, violas, cellos, contrabass, cajon, frame drum, shaker, tambourine, claps, triangle |
+| mine.ogg ('Picks and Lanterns') | clarinet, horn, violins, violas, cellos, contrabass, marimba, kalimba, celesta, harp, frame drum, woodblock, shaker, anvil and brake drum as the pick |
+| sea.ogg | flute, clarinet, cellos, violins, violas, contrabass, guitar, harp, vibraphone, hand chimes, soft pad, ocean drum |
+| high.ogg | hand chimes, glockenspiel, vibraphone, harp, piano, violins, violas, cellos, contrabass, flute, horn, clarinet, cymbal |
+| boss.ogg | horn, trumpet, trombone, tuba, string sections (long, spiccato, tremolo), contrabass, timpani, low toms, bass drum, rope-tension field drum, frame drum, cymbal |
+
+## The Dungeon
+Fourteen loops, each a seamless circle. -17 LUFS like the other pieces, the four for bosses -15 LUFS like `boss`; ogg Vorbis at about 70 kbit/s, 415 to 515 KB each.
+`dg_hollow` and `dg_boss4` are built on the shape of the main theme; everything else has themes of its own.
+
+| File | Title | Key | Metre, tempo | Length | Instruments |
+|---|---|---|---|---|---|
+| dg_ruins.ogg | Moss on the Old Stones | E minor (dorian window) | 4/4, 108 | 0:58 | alto and tenor recorder, flute, clarinet, cello, guitar, strumstick, folk harp, pizzicato, strings, frame drum, darbuka, shaker, tambourine |
+| dg_caverns.ogg | Glowcap Lanterns | F lydian / A flat | 7/8, eighth 216 | 0:54 | vibraphone, harp, pizzicato, flute, clarinet, celesta, kalimba, strings, conga, bongos, shaker, triangle |
+| dg_cistern.ogg | The Patient Pump | G minor | 4/4, 100 | 0:58 | harp, marimba, clarinet, flute, violins, cellos, spiccato basses, celesta, brake drum, bass drum, frame drum, shaker |
+| dg_crypt.ogg | The Limping Waltz | F minor / A flat | 11/4 (3+3+3+2), 152 | 0:52 | clarinet, celesta, pizzicato, bassoon, ocarina, hand chimes, tremolo violins, woodblock, frame drum, tambourine, triangle |
+| dg_forge.ogg | Song of the Anvils | D minor | 4/4, 108 | 0:58 | horn, cellos, trombone, tuba, trumpet, violins, spiccato strings, harp, anvil, brake drum, timpani, low toms, bass drum |
+| dg_keep.ogg | Snow on the Battlements | B minor | 4/4, 132 | 0:58 | violins, cellos, horn, flute, spiccato strings, harp, celesta, glockenspiel, low toms, frame drum, ocean drum (as wind), cymbal, triangle |
+| dg_clockwork.ogg | Tin Parade | B flat major | 4/4, 126 | 0:57 | staccato flute, clarinet and bassoon, marimba, glockenspiel, kalimba, pizzicato, woodblock, claves, ratchet, field drum, bass drum, triangle |
+| dg_library.ogg | Someone Is Reading | F sharp minor | 4/4, 100 | 0:58 | celesta, pizzicato bass, vibraphone, flute, clarinet, cello, harp, strings, woodblock, claves, cabasa (pages), frame drum, triangle |
+| dg_garden.ogg | Moonflowers Bite | A minor / A major | 4/4 habanera, 116 | 0:58 | flute, guitar, harp, violins, cellos, violas, clarinet, pizzicato, hand chimes, darbuka, frame drum, woodblock, shaker, triangle |
+| dg_hollow.ogg | Inside the Broken Star | C sharp minor / E major | 4/4, 96 | 1:00 | cellos, violas, violins, distant horn (the shape of the main theme), flute, celesta, glockenspiel, hand chimes, harp, piano, low toms, bass drum, cymbals, wind chimes, triangle |
+| dg_boss1.ogg | Who Let You In? (floors 1 to 9) | G minor / G major | 4/4, 152 | 0:57 | trumpet, horn, trombone, violins, cellos, staccato flute and clarinet, spiccato and pizzicato strings, timpani, low toms, bass drum, field drum, tambourine, woodblock, cymbals |
+| dg_boss2.ogg | Hooves Under the Floor (floors 10 to 18) | C minor | 4/4 gallop, 144 | 0:57 | horn, trombone, tuba, trumpet, violins, cellos, spiccato and tremolo strings, timpani, low toms, bass drum, field drum, brake drum, cymbals |
+| dg_boss3.ogg | The Seven-Handed Clockmaker (floors 19 to 27) | F sharp minor / A major | 4/4 cut 3+3+2+2+2+4, 132 | 0:58 | trumpet, clarinet, violins, horn, staccato flute and clarinet, marimba, spiccato and pizzicato strings, trombone, timpani, low toms, congas, bass drum, field drum, woodblock, cymbals |
+| dg_boss4.ogg | The Star That Broke the Orrery (floors 28 to 30) | E minor -> E major | 12/8, dotted quarter 126 | 1:01 | horn, trombone, tuba, trumpet, violins, flute, clarinet, cellos, harp, celesta, glockenspiel, spiccato and tremolo strings, timpani, low toms, bass drum, field drum, cymbals |
+
+Sources: `tools/music/` (the composing system and all scores; the samples themselves are not in the project). A score is performed with `python3 t_dg_<name>.py`, encoded with `python3 ship.py 76k dg_<name>`,
+cut for the app with `python3 tools/audio_parts.py dg_<name>` and tested with `python3 tools/test_joins.py dg_<name>` (without a name: all pieces). `tune.py` tests whether every sample is in tune.
+
+## In the app since 5.1
+The finished pieces are kept in `music/*.ogg`. The app carries them as `app/audio/<id>.js`, made by `tools/audio_parts.py`; `tools/test_joins.py` compares the joined parts with the finished pieces.

@@ -1,0 +1,36 @@
+/* The Last Orrery - the welcome back: what your people did while you were gone, told line by line. Only what really happened. */
+(function () {
+  'use strict';
+  var G = globalThis.G, D = G.data, U = G.ui, h = U.h, R = G.run, cur = null;
+  function ic(n, alt) { return U.hasIcon(n) ? n : alt || 'star'; }
+  function s1(n, a, b) { return n === 1 ? a : b; }
+  /* the parts of the report: [title, icon, lines]; a line is [icon, text, number or words, how to write the number, big] */
+  function report(s) {
+    var f = function (v) { return G.fmt(Math.floor(v)); }, plus = function (v) { return '+' + G.fmt(Math.floor(v)); }, l = [], o = s.ops || {}, bots = 0, k; for (k in o.bots || {}) bots += o.bots[k];
+    l.push(['The fight', 'sword', [['skull', s1(Math.floor(s.kills), 'enemy defeated', 'enemies defeated'), s.kills, f], s.bosses >= 1 && ['st_boss', s1(s.bosses, 'boss defeated', 'bosses defeated'), s.bosses, f], s.to > s.from && ['up', 'depths climbed, ' + s.from + ' to ' + s.to, s.to - s.from, plus], ['coin', 'gold from the fight', s.gold, plus], G.open('skills') && s.xp >= 1 && ['star', 'experience', s.xp, plus], s.levels && ['star', s1(s.levels, 'level', 'levels') + ' for you, ' + s1(s.levels, 'and a skill point', 'and as many skill points'), s.levels, plus]]]);
+    l.push(['Found', 'chest', [s.chests && ['chest', s1(s.chests, 'chest waits in the fight', 'chests wait in the fight'), s.chests, plus], s.eggs && ['egg', s1(s.eggs, 'egg to hatch', 'eggs to hatch'), s.eggs, plus], s.petLv > 0 && ['paw', s1(s.petLv, 'pet level', 'pet levels'), s.petLv, plus]]]);
+    if (o.n >= 1) l.push(['Fishing', 'net', [o.nets >= 1 && ['net', 'fish from your nets, hauled in ' + o.hauls + s1(o.hauls, ' time', ' times'), o.nets, plus], bots >= 1 && [ic('rod'), 'fish from your machines', bots, plus], ['coin', 'gold from fish', o.gold, plus], s.kinds > 0 && ['tank', s1(s.kinds, 'new kind for the aquarium', 'new kinds for the aquarium'), s.kinds, plus]], catchRow(o)]);
+    if (s.netsFull) l.push(['On the water', 'net', [['net', s1(s.netsFull, 'net is full and waits for you', 'nets are full and wait for you'), s.netsFull, f]]]);
+    if (s.shop >= 1) l.push(['Town', 'shop', [['coin', 'gold from customers', s.shop, plus]]]);
+    if (s.picks >= 1 && G.open('mine')) l.push(['Mine', 'mine', [['pickaxe', (s1(s.picks, 'pick is', 'picks are') + ' back on your belt') + (s.belt ? ', and it is full' : ''), s.picks, plus]]]);
+    if (s.farm || s.ripe) l.push(['Farm', 'farm', [s.farm && ['crop_wheat', s1(s.farm, 'crop brought in by your farmhand', 'crops brought in by your farmhand'), s.farm, plus], s.ripe && ['farm', s1(s.ripe, 'field is ready to harvest', 'fields are ready to harvest'), s.ripe, f]]]);
+    if (s.back) l.push(['Guild', 'guild', [['guild', s1(s.back, 'team is back with its pay', 'teams are back with their pay'), s.back, f]]]);
+    if (s.rewinds) l.push(['New beginnings', 'rewind', [['rewind', s1(s.rewinds, 'Rewind made for you', 'Rewinds made for you'), s.rewinds, f], ['relic', 'relics from them', s.relics, plus]]]);
+    var m = []; if (s.best) m.push(['trophy', 'New record', 'Depth ' + s.best[1]]); if (s.worlds) m.push(['map', 'A new world', G.regionName(s.best[1])]); (s.majors || []).filter(function (x, i, a) { return a.indexOf(x) === i; }).forEach(function (id) { m.push([ic('tro_' + id.replace('maj_', ''), 'boss'), 'Great boss defeated', D.majorById[id].name]); }); (s.opened || []).forEach(function (n) { m.push(['star', 'Something new opened', n]); }); if (s.goals > 0) m.push(['goal', s1(s.goals, 'Goal reached', 'Goals reached'), String(s.goals)]); if (s.quests > 0) m.push([ic('questbook', 'book'), s1(s.quests, 'Quest to hand in', 'Quests to hand in'), String(s.quests)]); if (s.codex > 0) m.push(['book', s1(s.codex, 'Star in the creature book', 'Stars in the creature book'), String(s.codex)]);
+    return { parts: l.map(function (p) { return [p[0], p[1], p[2].filter(Boolean), p[3]]; }).filter(function (p) { return p[2].length; }), marks: m };
+  }
+  function catchRow(o) { var l = Object.keys(o.kinds || {}).sort(function (a, b) { return D.fishById[b].tier - D.fishById[a].tier || o.kinds[b] - o.kinds[a]; }).slice(0, 6); return l.length ? h('div', { class: 'aw-fish' }, l.map(function (id) { return h('span', {}, U.pic('fish_' + id, 44, { still: true }), h('small', { text: '×' + G.fmt(Math.max(1, Math.round(o.kinds[id]))) })); })) : null; }
+  U.welcome = function (s) {
+    if (cur) cur.close(); var rep = report(s), rows = [], anims = [], done = false; var HUE = { 'The fight': 'red', Found: 'brown', Fishing: 'blue', 'On the water': 'teal', Town: 'green', Mine: 'orange', Farm: 'green', Guild: 'violet', 'New beginnings': 'indigo' }, body = h('div', { class: 'away' });
+    function row(q) { var v = h('b'), num = typeof q[2] === 'number', e = h('div', { class: 'aw-row' }, U.icon(q[0], 28), num ? v : h('span', { text: q[1] }), num ? h('span', { text: q[1] }) : v); if (num) { U.set(v, q[3](0)); anims.push({ e: e, v: v, n: q[2], f: q[3] }); } else { U.set(v, q[2]); anims.push({ e: e }); } rows.push(e); return e; }
+    var big = h('b', { text: '0' });
+    body.appendChild(h('div', { class: 'st-top aw-top' }, U.teamScene(), h('div', { class: 'aw-time' }, h('small', { text: 'You were away for' }), h('b', { text: G.fmtTime(s.away) })))); body.appendChild(h('div', { class: 'aw-head' }, s.capped ? h('small', { text: 'Your heroes can fight for ' + G.fmtTime(s.counted) + ' of it; nets, machines and teams worked all the time' }) : null));
+    body.appendChild(h('div', { class: 'aw-gold' }, U.icon('coin', 46), h('div', {}, big, h('small', { text: 'gold in all' })))); anims.push({ e: body.lastChild, v: big, n: s.allGold || s.gold, f: function (v) { return '+' + G.fmt(v); }, big: 1 });
+    if (rep.marks.length) body.appendChild(h('div', { class: 'aw-part marks hue-gold' }, h('h4', {}, U.icon('trophy', 22), 'Milestones'), rep.marks.map(row)));
+    rep.parts.forEach(function (p) { body.appendChild(h('div', { class: 'aw-part hue-' + (HUE[p[0]] || 'violet') }, h('h4', {}, U.icon(p[1], 22), p[0]), p[2].map(row), p[3] || null)); });
+    cur = U.sheet({ title: 'While you were away', cls: 'awaysheet', body: body, sticky: true, onClose: function () { cur = null; done = true; }, actions: [G.guild.doneCount() && G.open('guild') ? { label: 'To the Guild', fn: function () { G.app.goTo(['village', 'guild']); } } : s.ripe ? { label: 'To the Farm', fn: function () { G.app.goTo(['village', 'farm']); } } : null, { label: 'Continue', cls: 'gold' }] });
+    /* the lines appear one after another and count up; a tap shows everything at once */
+    var t0 = performance.now(), lastTick = 0; body.addEventListener('pointerdown', function () { t0 = -1e9; });
+    (function step(now) { if (done || !body.isConnected) return; var t = (now - t0) / 1000, all = true; anims.forEach(function (a, i) { var u = G.clamp((t - 0.15 - (a.big ? 0 : 0.35 + i * 0.11)) / (a.big ? 1.1 : 0.5), 0, 1); if (u > 0 && !a.on) { a.on = 1; a.e.classList.add('in'); if (now - lastTick > 90 && t < 60) { lastTick = now; G.sfx('coin'); } } if (a.v && u < 1) U.set(a.v, a.f(a.n * u * u * (3 - 2 * u))); else if (a.v && !a.fin) { a.fin = 1; U.set(a.v, a.f(a.n)); } if (u < 1) all = false; }); if (!all) requestAnimationFrame(step); })(performance.now());
+  };
+})();
