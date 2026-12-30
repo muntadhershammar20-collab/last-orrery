@@ -25,7 +25,7 @@
     (run.relics || []).forEach(function (r) { var v = Q.relicV(r[0], r[1]), k = S[r[0]]; if (k) m[k] = (m[k] || 0) + v; if (r[0] === 'rubber') { m.bounce += v; m.bouncedmg += 0.06 * D.dgPower[r[1]]; } if (r[0] === 'needle') m.pierce += v; if (r[0] === 'thread') m.thread = m.thread ? 1 / (1 / m.thread + 1 / v) : v; if (r[0] === 'spark') m.last = 1; if (r[0] === 'compass') m.map = 1; });
     /* what the pills have done: each way is fenced, so a bad run of them never leaves you unable to fight */
     var pm = { dmg: 0, rate: 0, speed: 0 }; (run.pills || []).forEach(function (id) { var z = DG.pillById[id]; if (z && z.m) for (var k in z.m) pm[k] += z.m[k]; }); for (var pk in pm) m[pk] += clamp(pm[pk], pk === 'speed' ? -0.24 : -0.3, 0.6);
-    m.boss = 1 + m.bosses; m.opener = 1 + (m.first || 0); m.speed = Math.min(0.6, m.speed); m.trade = Math.min(0.7, m.trade); m.roll = Math.min(0.65, m.roll); m.crit = Math.min(0.9, m.crit); m.glass = Math.min(0.45, m.glass || 0); return m;
+    m.boss = 1 + m.bosses; m.opener = 1 + (m.first || 0); m.speed = Math.min(0.6, G.soft(m.speed, 0.5, 0.75)); m.trade = Math.min(0.7, G.soft(m.trade, 0.5, 0.75)); m.roll = Math.min(0.65, G.soft(m.roll, 0.5, 0.75)); m.crit = Math.min(0.9, m.crit); m.glass = Math.min(0.45, m.glass || 0); return m;
   };
 
   function Player(w, run) {

@@ -126,7 +126,7 @@
     Z('bell', 'Brass Bell', 0, 'One loud ring: every shot in the room is gone and foes are pushed away. Hits for #.', 12, 5, 2), Z('ember', 'Ember Post', 350, 'A small turret that throws fire at the nearest foe for 12 seconds. # damage a shot.', 5, 1.6, 1), Z('ward', 'Ward Stone', 600, 'A dome that stops every shot for # seconds. You can stand in it and fight.', 4, 0.35, 1), Z('trap', 'Thorn Trap', 900, 'Lies in wait. The first foe that steps on it sets off thorns for # damage and cannot move for a moment.', 45, 15, 2),
     Z('frostpost', 'Frost Post', 1600, 'A turret that chills everyone around it for 12 seconds. # damage a pulse.', 4, 1.4, 1), Z('decoy', 'Straw Double', 2400, 'Foes go for the straw figure instead of you, for # seconds.', 5, 0.4, 1), Z('coil', 'Spark Coil', 4000, 'Two coils join with a line of lightning. # damage to everyone who crosses it.', 9, 3, 1), Z('lamp', 'Mending Lamp', 7000, 'Stand in its light and get # half hearts back, one every two seconds.', 2, 0.3, 1)
   ];
-  D.dgGadgetById = {}; D.dgGadgets.forEach(function (z) { D.dgGadgetById[z.id] = z; }); D.DG_GAD_MAX = 10;
+  D.dgGadgetById = {}; D.dgGadgets.forEach(function (z) { D.dgGadgetById[z.id] = z; }); G.capped(D, 'DG_GAD_MAX', 10);
   Q.gadgetV = function (id, lv) { var z = D.dgGadgetById[id]; return z.val + z.step * ((lv || Q.gadLv(id) || 1) - 1); };
 
   /* ---------- lasting upgrades, bought with Marks ---------- */
@@ -136,16 +136,16 @@
     V('speed', 'Light Feet', 10, 90, 1.6, 'Running speed', 0.012), V('roll', 'Practiced Roll', 8, 100, 1.7, 'You can roll again sooner', 0.04), V('pack', 'Packed Bag', 5, 300, 3, 'Relics you start every journey with', 1, { whole: 1, need: 3 }), V('keen', 'Keen Nose', 10, 200, 1.75, 'Chance to look twice for a better rarity', 0.05, { need: 4 }), V('marks', 'Honest Weights', 20, 70, 1.35, 'Marks found', 0.05), V('trade', 'Old Friends', 6, 160, 1.9, 'Lower prices in Dungeon shops', 0.04, { need: 2 }),
     V('gad', 'Spare Parts', 3, 500, 5, 'Gadget charges', 1, { whole: 1, need: 5 }), V('mend', 'Field Dressing', 6, 250, 2.1, 'Half hearts back after every boss', 1, { whole: 1, need: 2 }), V('lamp', 'Second Lamp', 3, 2500, 6, 'Times you get up again on one journey, with half your hearts', 1, { whole: 1, need: 9 })
   ];
-  D.dgUpById = {}; D.dgUps.forEach(function (u) { D.dgUpById[u.id] = u; });
+  D.dgUpById = {}; D.dgUps.forEach(function (u) { D.dgUpById[u.id] = u; if (u.id !== 'hp' && u.id !== 'plate') G.capped(u, 'max', u.max); }); /* five hearts and three plates stay the most */
   function S() { return G.S.dungeon; }
   G.hook('state', function (s) { s.dungeon = { best: 0, marks: 0, ups: {}, arms: { sword: 1 }, rank: {}, gad: { bell: 1 }, arm: 'sword', gadget: 'bell', clears: {}, gifts: {}, run: null, runs: 0, bosses: 0, found: {}, seen: {}, time: 0, q: 'auto', deep: 0 }; });
   Q.S = S; Q.up = function (id) { return S().ups[id] || 0; }; Q.upV = function (id) { return Q.up(id) * D.dgUpById[id].val; };
-  Q.upCost = function (id) { var u = D.dgUpById[id], L = Q.up(id); return L >= u.max ? null : Math.round(u.base * Math.pow(u.grow, L)); };
+  Q.upCost = function (id) { var u = D.dgUpById[id], L = Q.up(id); return L >= u.max ? null : Math.round(G.grown(u.base, u.grow, L, u.max0 || u.max)); };
   Q.buyUp = function (id) { var c = Q.upCost(id); if (c === null || S().marks < c || S().best < D.dgUpById[id].need) return false; S().marks -= c; S().ups[id] = Q.up(id) + 1; return true; };
-  Q.gadLv = function (id) { return S().gad[id] || 0; }; Q.gadCost = function (id) { var z = D.dgGadgetById[id], L = Q.gadLv(id); return L >= D.DG_GAD_MAX ? null : L ? Math.round((z.cost * 0.5 + 60) * Math.pow(1.55, L - 1)) : z.cost; };
+  Q.gadLv = function (id) { return S().gad[id] || 0; }; Q.gadCost = function (id) { var z = D.dgGadgetById[id], L = Q.gadLv(id); return L >= D.DG_GAD_MAX ? null : L ? Math.round(G.grown(z.cost * 0.5 + 60, 1.55, L - 1, D.DG_GAD_MAX0 - 1)) : z.cost; };
   Q.buyGad = function (id) { var c = Q.gadCost(id); if (c === null || S().marks < c) return false; S().marks -= c; S().gad[id] = Q.gadLv(id) + 1; return true; };
   /* a weapon you know can be practised five times; +8% each */
-  D.DG_RANK = 5; Q.rank = function (id) { return S().rank[id] || 0; }; Q.rankCost = function (id) { var L = Q.rank(id), w = D.dgWeaponById[id]; return L >= D.DG_RANK ? null : Math.round((90 + 26 * w.from) * Math.pow(2.3, L)); };
+  G.capped(D, 'DG_RANK', 5); Q.rank = function (id) { return S().rank[id] || 0; }; Q.rankCost = function (id) { var L = Q.rank(id), w = D.dgWeaponById[id]; return L >= D.DG_RANK ? null : Math.round(G.grown(90 + 26 * w.from, 2.3, L, D.DG_RANK0)); };
   Q.buyRank = function (id) { var c = Q.rankCost(id); if (!S().arms[id] || c === null || S().marks < c) return false; S().marks -= c; S().rank[id] = Q.rank(id) + 1; return true; };
   Q.knows = function (id) { return !!S().arms[id]; }; Q.learn = function (id) { if (S().arms[id]) return false; S().arms[id] = 1; return true; };
   Q.openFloor = function (n) { return n >= 1 && n <= D.DG_FLOORS && n <= S().best + 1; };

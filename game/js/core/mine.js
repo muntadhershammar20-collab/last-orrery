@@ -40,14 +40,14 @@
     up('sieve', 'Fine Sieve', 'mu_sieve', 20, 34, 1.42, 30, 'Chance that a block pays twice', function (L) { return 2 * L + '%'; }),
     up('vein', 'Vein Sense', 'mu_vein', 15, 46, 1.6, 40, 'Damage passed on to touching treasure', function (L) { return 6 * L + '%'; })
   ];
-  D.mineUpById = {}; D.mineUps.forEach(function (u) { D.mineUpById[u.id] = u; });
+  D.mineUpById = {}; D.mineUps.forEach(function (u) { D.mineUpById[u.id] = u; if (u.id !== 'pick') G.capped(u, 'max', u.max); }); /* the pick has no real limit */
   D.payIcons.ore = 'ore'; D.payIcons.picks = 'pickaxe'; D.payIcons.gem = 'ruby';
 
   G.hook('state', function (s) { s.mine = { picks: D.mine.picks, t: 0, ore: 0, top: 0, rows: [], deep: -1, x: 2, y: -1, up: {}, gems: {}, hearts: 0, door: null, charge: 0, echo: 0, n: 0, best: 0, seen: {} }; });
   function m() { return G.S.mine; }
   M.lv = function (id) { return m().up[id] || 0; };
   M.upSeen = function (u) { return M.lv(u.id) > 0 || m().best >= u.at; };
-  M.upCost = function (id) { var u = D.mineUpById[id]; var L = M.lv(id); return Math.round(id === 'pick' ? u.base * Math.pow(1 + L, u.grow) : u.base * Math.pow(u.grow, L)); };
+  M.upCost = function (id) { var u = D.mineUpById[id]; var L = M.lv(id); return Math.round(id === 'pick' ? u.base * Math.pow(1 + L, u.grow) : G.grown(u.base, u.grow, L, u.max0)); };
   M.buyUp = function (id) { var u = D.mineUpById[id]; if (M.lv(id) >= u.max || m().ore < M.upCost(id)) return false; m().ore -= M.upCost(id); m().up[id] = M.lv(id) + 1; G.S.tally.tools++; G.emit('mineUp', id); return true; };
   M.canUp = function () { return D.mineUps.some(function (u) { return M.upSeen(u) && M.lv(u.id) < u.max && m().ore >= M.upCost(u.id); }); };
   M.cap = function () { return D.mine.picks + G.study('belt') + 2 * G.high.lv('mine') + 2 * M.lv('belt') + Math.min(10, m().hearts); };

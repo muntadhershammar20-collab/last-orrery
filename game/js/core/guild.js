@@ -38,7 +38,7 @@
   };
   D.jobList = ['haul', 'bounty', 'dig', 'dive', 'lore', 'scout'];
   D.durations = [{ h: 2, x: 1 }, { h: 4, x: 2.3 }, { h: 8, x: 5 }, { h: 12, x: 8 }, { h: 24, x: 18 }];
-  D.MERC_MAX = 60;
+  G.capped(D, 'MERC_MAX', 60);
   G.hook('state', function (s) { s.guild = { own: {}, miss: [], board: [], fresh: 0, scout: 0, ready: 0 }; });
   function g() { return G.S.guild; }
   U.owned = function () { return D.mercs.filter(function (x) { return g().own[x.id]; }); };
@@ -76,7 +76,7 @@
   U.send = function (bi, team, di) {
     var job = U.board()[bi]; team = team.filter(function (id) { return g().own[id] && !U.busy(id); }).slice(0, U.teamMax());
     if (!job || !team.length || g().miss.length >= U.slots()) return false;
-    g().board.splice(bi, 1); var sec = D.durations[di].h * 3600 * (1 - G.study('errand')) * (1 - 0.04 * G.high.lv('guild')); g().miss.push({ job: job, team: team, d: di, left: sec, of: sec }); U.board(); G.emit('mission', 'sent'); return true;
+    g().board.splice(bi, 1); var sec = D.durations[di].h * 3600 * (1 - G.soft(G.study('errand'), 0.6, 0.85)) * (1 - 0.04 * G.high.lv('guild')); g().miss.push({ job: job, team: team, d: di, left: sec, of: sec }); U.board(); G.emit('mission', 'sent'); return true;
   };
   U.doneCount = function () { return g().miss.filter(function (x) { return x.left <= 0; }).length; };
   U.collect = function (i) {

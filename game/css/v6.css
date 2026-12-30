@@ -318,3 +318,5 @@ html:not(.focus)[data-screen="hunt"] #screen { top: calc(52px + env(safe-area-in
 
 /* gadgets: which one comes along */
 .gadrow .gadlv { white-space: nowrap; } .gadrow .gadtag, .gadrow .gadtake { display: inline-block; margin-top: 5px; } .gadrow .gadtake { min-height: 34px; padding: 3px 16px; }
+.msg-all { margin: 6px 0 2px; }
+.bstars.many b { font: 400 12px/12px var(--font2); margin-left: 2px; }

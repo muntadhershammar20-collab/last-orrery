@@ -14,7 +14,7 @@
     b('tower', 'Watchtower', 'Old maps', 'map', 'You can see the next world from the top.', 215, 40, { boss: 0.06, bossTime: 0.2 }),
     b('observ', 'Observatory', 'Star charts', 'telescope', 'Somebody has to keep watch.', 245, 42, { all: 0.03, relic: 0.01 })
   ];
-  D.buildById = {}; D.buildings.forEach(function (x) { D.buildById[x.id] = x; }); D.BUILD_MAX = 25;
+  D.buildById = {}; D.buildings.forEach(function (x) { D.buildById[x.id] = x; }); G.capped(D, 'BUILD_MAX', 25);
   G.hook('state', function (s) { s.town = { build: {}, acc: 0 }; });
   function t() { return G.S.town; }
   M.lv = function (id) { return (G.S.town.build && t().build[id]) || 0; };
@@ -23,11 +23,11 @@
   M.stars = function (id, L) { return Math.floor((L === undefined ? M.lv(id) : L) / D.MILE); };
   M.boost = function (id, L) { return 1 + D.MILE_GAIN * M.stars(id, L); };
   M.nextStar = function (id) { var n = (M.stars(id) + 1) * D.MILE; return n <= D.BUILD_MAX ? n : 0; };
-  M.look = function (id) { return 1 + M.stars(id); };
+  D.LOOKS = 11; M.look = function (id) { return Math.min(D.LOOKS, 1 + M.stars(id)); };
   M.owned = function () { return D.buildings.filter(function (x) { return M.lv(x.id) > 0; }); };
   M.totalLv = function () { return D.buildings.reduce(function (a, x) { return a + M.lv(x.id); }, 0); };
   M.does = function (id, L) { var x = D.buildById[id], o = []; for (var k in x.per) o.push(G.statText(k, x.per[k] * Math.max(1, L) * M.boost(id, L))); return o.join(', ') + (x.text ? '. ' + x.text : ''); };
-  M.buildCost = function (id, lv) { var x = D.buildById[id], L = lv === undefined ? M.lv(id) : lv; return G.killGold(x.base + x.step * L) * 600 * (1 - 0.05 * G.high.lv('town')); };
+  M.buildCost = function (id, lv) { var x = D.buildById[id], L = lv === undefined ? M.lv(id) : lv; return G.killGold(x.base + x.step * G.priced(L, D.BUILD_MAX0)) * 600 * (1 - 0.05 * G.high.lv('town')); };
   /* the next building shows itself when you can nearly reach it */
   M.buildSeen = function (x) { return M.lv(x.id) > 0 || G.S.best >= x.base; };
   M.build = function (id) { if (M.lv(id) >= D.BUILD_MAX || G.S.cur.gold < M.buildCost(id)) return false; G.S.cur.gold -= M.buildCost(id); t().build[id] = M.lv(id) + 1; G.dirty(); G.emit('built', { id: id, lv: M.lv(id) }); return true; };

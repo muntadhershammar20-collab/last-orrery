@@ -16,17 +16,17 @@
   function meter(label, have, need) { var b = U.bar('evobar' + (have >= need ? ' full' : '')); b.set(have / need); return h('div', { class: 'evo-meter' }, h('div', { class: 'kv' }, h('span', { text: label }), h('b', { text: Math.min(have, need) + ' / ' + need })), b); }
   function evoCard(id, refill) {
     var hd = D.heroById[id], L = G.heroLv(id), n = G.evoPieces(id), known = !!G.S.heroes[id];
-    if (G.evolved(id)) return h('div', { class: 'card evocard done' }, h('h4', { text: '✦ Evolved' }), h('p', { class: 'note', text: hd.name + ' does ' + D.EVO_POWER + ' times the damage and has six milestones past level 1000. This stays through Rewind and Transcendence.' }));
+    if (G.evolved(id)) return h('div', { class: 'card evocard done' }, h('h4', { text: '✦ Evolved' }), h('p', { class: 'note', text: hd.name + ' does ' + D.EVO_POWER + ' times the damage and has six more milestones past level ' + G.msTop() + '. This stays through Rewind and Transcendence.' }));
     var go = h('button', { class: 'btn gold wide evo-go' + (G.canEvolve(id) ? ' ready' : ''), type: 'button', disabled: !G.canEvolve(id), onclick: function () { if (!G.evolve(id)) return; G.sfx('rare'); G.buzz(80); U.toast(hd.name + ' evolved!', 'seal'); if (U.scene) U.scene.cheer(id, true); refill(); } }, 'Evolve ' + hd.name);
     var target = G.evoTarget(), where = !known ? 'Hire ' + hd.name + ' and pieces of this portrait can be found.' : n >= D.EVO_PIECES ? 'The portrait is complete.' : target === id ? 'New pieces are going to ' + hd.name + '.' : target ? 'New pieces are going to ' + D.heroById[target].name + '.' : '';
     return h('div', { class: 'card evocard' }, h('h4', { text: 'Evolve' }),
       h('div', { class: 'evo-top' }, portrait(id, n), h('div', { class: 'grow' }, meter('Portrait pieces', n, D.EVO_PIECES), meter('Hero level', L, D.EVO_LEVEL))),
-      h('p', { class: 'note', text: D.EVO_POWER + ' times the damage from ' + hd.name + ', and new milestones past 1000. Pieces come from chests and the Dungeon.' }),
+      h('p', { class: 'note', text: D.EVO_POWER + ' times the damage from ' + hd.name + ', and new milestones past ' + G.msTop() + '. Pieces come from chests and the Dungeon.' }),
       go, h('p', { class: 'note center evo-where', text: where }),
       known && G.evoOpen(id) && target !== id ? h('button', { class: 'btn small wide evo-want', type: 'button', onclick: function () { G.evoWant(id); G.sfx('click'); refill(); } }, 'Collect for ' + hd.name + ' instead') : null);
   }
   /* what evolving would open, before you have done it */
-  function evoAhead(id) { return G.evolved(id) ? null : h('div', { class: 'evo-ahead' }, h('h4', { text: 'New after evolving' }), D.heroById[id].ms2.map(function (m) { return h('div', { class: 'kv' }, h('span', { text: 'Level ' + m.at }), h('b', { text: G.statText(m.stat, G.msValue(id, m)) })); })); }
+  function evoAhead(id) { return G.evolved(id) ? null : h('div', { class: 'evo-ahead' }, h('h4', { text: 'New after evolving' }), G.heroMsEvo(id).map(function (m) { return h('div', { class: 'kv' }, h('span', { text: 'Level ' + m.at }), h('b', { text: G.statText(m.stat, G.msValue(id, m)) })); })); }
 
   U.heroPanel = function () {
     var el = { rows: [], byId: {} }, box = h('div', { class: 'heroes-panel dlist' }), list = h('div', { class: 'hero-list' }), order = '';

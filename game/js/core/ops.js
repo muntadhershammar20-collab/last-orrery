@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var G = globalThis.G, D = G.data, H = G.harbor, O = G.ops = {};
-  D.OPS_MAX = 50;
+  G.capped(D, 'OPS_MAX', 50);
   /* a net changes its whole make every ten levels */
   D.netTiers = [
     { at: 1, name: 'Cord Net', mul: 1, w: [80, 20, 0, 0] }, { at: 10, name: 'Weighted Seine', mul: 1.4, w: [72, 26, 2, 0] }, { at: 20, name: 'Iron Ring Net', mul: 1.95, w: [64, 31, 5, 0] },
@@ -52,8 +52,8 @@
 
   /* ---------- prices: always gold, always a real decision ---------- */
   O.price = function (depth) { return G.killGold(depth) * 3600; };
-  O.netStep = function (i, L) { return O.price(D.netBerths[i] - 12 + 9 * L) * 0.6; };
-  O.botStep = function (id, L) { return O.price(D.botById[id].base - 12 + 9 * L) * 0.6; };
+  O.netStep = function (i, L) { return O.price(D.netBerths[i] - 12 + 9 * G.priced(L, D.OPS_MAX0)) * 0.6; };
+  O.botStep = function (id, L) { return O.price(D.botById[id].base - 12 + 9 * G.priced(L, D.OPS_MAX0)) * 0.6; };
   O.netCost = function (i) { var n = O.net(i); return n ? O.netStep(i, n.lv) : O.price(D.netBerths[i]); };
   O.botCost = function (id) { var L = O.botLv(id); return L ? O.botStep(id, L) : O.price(D.botById[id].base); };
   /* the next form ahead of level L: its level, the level the present form began at, and (for nets) what it is */

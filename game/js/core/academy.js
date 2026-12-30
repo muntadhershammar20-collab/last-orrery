@@ -26,7 +26,7 @@
     { id: 'town', name: 'Village council', icon: 'camp', color: '#8a6ad8', nodes: [N('books', 'Library cards', 10, 1, 'xp', 0.04, '+{v} Experience', 0, 'book'), N('watch', 'Night watch', 10, 1, 'offline', 0.05, '+{v} Gold While Away', 3, 'moon'), N('errand', 'Quick errands', 5, 1, 'errand', 0.05, 'Guild missions are {v} shorter', 6, 'guild'), N('lantern', 'Lantern bearers', 10, 1, 'marks', 0.05, '+{v} Marks in the Dungeon', 10, 'dungeon')] },
     { id: 'delve', name: 'Dungeon school', icon: 'dungeon', color: '#d8506a', opens: 'dungeon', nodes: [N('blade', "Delver's drill", 10, 1, 'dgdmg', 0.04, '+{v} damage in the Dungeon', 0, 'sword'), N('vigor', 'Hardy heart', 3, 3, 'dghearts', 1, 'Half hearts more on a new journey: {n}', 3, 'heart'), N('haggle', 'Haggling', 5, 1, 'dgtrade', 0.04, 'Dungeon shop prices are {v} lower', 6, 'coin'), N('finds', 'Sharp eyes', 5, 2, 'dgfinds', 0.05, '{v} chance a chest gives the better of two finds', 10, 'chest')] }
   ];
-  D.studyById = {}; D.study.forEach(function (b) { b.nodes.forEach(function (n) { n.branch = b.id; n.opens = b.opens; D.studyById[n.id] = n; }); });
+  D.studyById = {}; D.study.forEach(function (b) { b.nodes.forEach(function (n) { n.branch = b.id; n.opens = b.opens; D.studyById[n.id] = n; if (n.id !== 'vigor') G.capped(n, 'max', n.max); }); /* hearts stop at five whatever you study */ });
   G.hook('state', function (s) { s.study = {}; });
   A.rank = function (id) { return (G.S.study && G.S.study[id]) || 0; };
   A.spent = function (branch) { var t = 0; D.study.forEach(function (b) { if (!branch || b.id === branch) b.nodes.forEach(function (n) { t += A.rank(n.id) * n.cost; }); }); return t; };

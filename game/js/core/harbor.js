@@ -26,7 +26,7 @@
 
   /* ---------- fishing gear: bought with gold, never lost ---------- */
   function up(id, name, desc, icon, base, need) { return { id: id, name: name, desc: desc, icon: icon, base: base, need: need || 0 }; }
-  D.FISH_UP = 30;
+  G.capped(D, 'FISH_UP', 30);
   D.fishUps = [
     up('rod', 'Rod', 'The green area is taller, a little less so for rare fish', 'rod', 30, 0), up('reel', 'Reel', 'Fish come in faster, a little less so for rare fish', 'reel', 34, 1), up('boat', 'Boat', 'Sails faster, and the water stays quiet a little less long. A new boat every 6 levels', 'boatwheel', 40, 3),
     up('bait', 'Bait', 'Rare fish come more often, and fewer fish lose interest', 'bait', 45, 6),
@@ -57,7 +57,7 @@
     D.fishUniq.forEach(function (u) { if (!h().un[u.id] && n >= u.need) { h().un[u.id] = 1; G.dirty(); G.emit('uniq', u); } }); return fresh;
   };
   /* gear is priced in the gold of the depth it belongs to, like the buildings of the town */
-  H.upCost = function (id) { var u = D.upById[id], L = H.lv(id); return G.killGold(u.base + 13 * L) * 500; };
+  H.upCost = function (id) { var u = D.upById[id], L = H.lv(id); return G.killGold(u.base + 13 * G.priced(L, D.FISH_UP0)) * 500; };
   H.upSeen = function (u) { return G.S.tally.hand >= u.need; };
   H.buyUp = function (id) { if (H.lv(id) >= D.FISH_UP || G.S.cur.gold < H.upCost(id)) return false; G.S.cur.gold -= H.upCost(id); h().up[id] = H.lv(id) + 1; G.dirty(); return true; };
   H.boatId = function () { return 1 + Math.min(4, Math.floor(H.lv('boat') / 6)); }; H.boatSpeed = function () { return 100 * (1 + 0.04 * H.lv('boat')); };
@@ -81,12 +81,12 @@
   D.armor = { plates: [1, 1, 3, 3, 5], quick: [1, 1, 1.4, 1.5, 2.2], slip: [1, 1, 1.4, 1.45, 1.95], after: 0.45, grace: 1.2 };
   /* gear helps less the rarer the fish, so the best fish stay a challenge for good */
   var GEAR = [1, 1, 0.7, 0.45, 0.4];
-  H.zone = function (f) { return Math.min(0.36, (D.reel.zone[f.tier] + 0.002 * GEAR[f.tier] * H.lv('rod')) * (1 + G.study('calm'))); };
+  H.zone = function (f) { var z = (D.reel.zone[f.tier] + 0.002 * GEAR[f.tier] * H.lv('rod')) * (1 + G.study('calm')); return G.beyond() ? G.soft(z, 0.34, 0.46) : Math.min(0.36, z); };
   H.reelGain = function (f) { return D.reel.gain[f.tier] * (1 + 0.015 * GEAR[f.tier] * H.lv('reel')); };
   /* what the line, hook, sinker and scales are worth. Like the rod and reel, the line and hook help less against the rarest fish */
   H.lineSlip = function (tier, L) { return 1 / (1 + 0.015 * GEAR[tier] * (L === undefined ? H.lv('line') : L)); };
-  H.hookStart = function (tier, L) { return 0.35 + 0.006 * GEAR[tier] * (L === undefined ? H.lv('hook') : L); };
-  H.hookAfter = function (tier) { return D.armor.after + 0.005 * GEAR[tier] * H.lv('hook'); };
+  H.hookStart = function (tier, L) { return G.soft(0.35 + 0.006 * GEAR[tier] * (L === undefined ? H.lv('hook') : L), 0.7, 0.95); };
+  H.hookAfter = function (tier) { return G.soft(D.armor.after + 0.005 * GEAR[tier] * H.lv('hook'), 0.7, 0.95); };
   H.sinkerSize = function (L) { return 0.6 * (L === undefined ? H.lv('sinker') : L); };
   H.scalePay = function (L) { return 1 + 0.03 * (L === undefined ? H.lv('scale') : L); };
   H.fight = function (f) { return { f: f, slip: H.lineSlip(f.tier), after: H.hookAfter(f.tier), t: 0, bar: 0.25, v: 0, fish: 0.35, aim: 0.5, rest: 0.6, p: H.hookStart(f.tier), inT: 0, away: false, phase: 0, move: f.move === 'king' ? 'dart' : f.move, z: H.zone(f), gain: H.reelGain(f) * D.armor.quick[f.tier], plates: D.armor.plates[f.tier], left: D.armor.plates[f.tier], safe: 1.4, fresh: 0, str: 0.82 + 0.38 * Math.random() }; };

@@ -13,7 +13,7 @@
   function An(id, name, many, good, at, every, base) { return { id: id, name: name, many: many, good: good, at: at, every: every, base: base }; }
   D.animals = [An('hen', 'Hen', 'Hens', 'egg', 3, 12, 40), An('bee', 'Beehive', 'Beehives', 'honey', 6, 40, 62), An('cow', 'Cow', 'Cows', 'milk', 9, 60, 88), An('sheep', 'Sheep', 'Sheep', 'wool', 10, 120, 100), An('goat', 'Goat', 'Goats', 'cheese', 16, 160, 140)];
   D.animalById = {}; D.animals.forEach(function (a) { D.animalById[a.id] = a; }); D.ANIMAL_MAX = 8;
-  D.plotSteps = [4, 6, 8, 10, 12, 14, 16]; D.FARM_UP = 30;
+  D.plotSteps = [4, 6, 8, 10, 12, 14, 16]; G.capped(D, 'FARM_UP', 30); G.capped(D, 'FARM_LV', 60); G.capped(D, 'CROP_LV', 25);
   function U(id, name, text, icon, base, v) { return { id: id, name: name, text: text, icon: icon, base: base, v: v }; }
   D.farmUps = [U('sprinkler', 'Sprinklers', 'Crops grow {v} faster', 'sprinkler', 34, 0.05), U('compost', 'Compost', '{v} chance of a golden harvest, three times as much', 'compost', 48, 0.012), U('barrow', 'Wheelbarrow', '+{v} from every harvest', 'basket', 60, 0.04), U('trough', 'Troughs', 'Animals work {v} faster', 'trough', 78, 0.05), U('stall', 'Market stall', 'Everything from the farm sells for {v} more', 'stall', 95, 0.05), U('hand', 'Farmhand', 'Harvests and plants again by himself, with {v} of the harvest', 'farmhand', 130, 0.025)];
   D.farmUpById = {}; D.farmUps.forEach(function (u) { D.farmUpById[u.id] = u; });
@@ -24,14 +24,14 @@
     { id: 'barn', name: 'Barn', nodes: [T('kind', 'Kind words', 5, 0.06, 'Animals work {v} faster', 0, 'milk'), T('feed', 'Good feed', 5, 0.07, '{v} chance of double from an animal', 2, 'wool'), T('barn', 'Roomy barn', 3, 2, 'Every animal can hold {n} more', 5, 'trough'), T('fair', 'County fair', 5, 0.08, 'Animal goods sell for {v} more', 9, 'coin')] },
     { id: 'kitchen', name: 'Kitchen', nodes: [T('pot', 'Bigger pot', 5, 0.05, '{v} chance of one more portion', 0, 'feast'), T('slow', 'Slow cooking', 5, 0.08, 'Food works {v} longer', 2, 'hourglass'), T('spice', 'Secret spices', 5, 0.05, 'Food is {v} stronger', 5, 'crop_pepper'), T('table', 'Long table', 1, 1, 'One more dish can work at the same time', 9, 'feast')] }
   ];
-  D.farmNodeById = {}; D.farmTree.forEach(function (b) { b.nodes.forEach(function (n) { n.branch = b.id; D.farmNodeById[n.id] = n; }); });
+  D.farmNodeById = {}; D.farmTree.forEach(function (b) { b.nodes.forEach(function (n) { n.branch = b.id; D.farmNodeById[n.id] = n; G.capped(n, 'max', n.max); }); });
 
   G.hook('state', function (s) { s.farm = { lv: 1, xp: 0, plots: 4, beds: [], crops: {}, up: {}, an: {}, tree: {}, seeds: {}, last: 'wheat', met: {} }; });
   function f() { return G.S.farm; }
   F.level = function () { return f().lv; }; F.need = function (L) { return Math.round(18 + 14 * Math.pow(L, 1.75)); };
-  F.xp = function (n) { var x = f(), up = 0; x.xp += n; while (x.xp >= F.need(x.lv) && x.lv < 60) { x.xp -= F.need(x.lv); x.lv++; up++; } if (up) G.emit('farmLevel', x.lv); return up; };
+  F.xp = function (n) { var x = f(), up = 0; x.xp += n; while (x.xp >= F.need(x.lv) && x.lv < D.FARM_LV) { x.xp -= F.need(x.lv); x.lv++; up++; } if (up) G.emit('farmLevel', x.lv); return up; };
   F.up = function (id) { return f().up[id] || 0; }; F.upV = function (id) { return F.up(id) * D.farmUpById[id].v; };
-  F.upCost = function (id) { var u = D.farmUpById[id], L = F.up(id); return G.killGold(u.base + 12 * L) * 480; };
+  F.upCost = function (id) { var u = D.farmUpById[id], L = F.up(id); return G.killGold(u.base + 12 * G.priced(L, D.FARM_UP0)) * 480; };
   F.buyUp = function (id) { if (F.up(id) >= D.FARM_UP || G.S.cur.gold < F.upCost(id)) return false; G.S.cur.gold -= F.upCost(id); f().up[id] = F.up(id) + 1; G.dirty(); return true; };
   F.treeRank = function (id) { return f().tree[id] || 0; }; F.tree = function (id) { return F.treeRank(id) * D.farmNodeById[id].v; };
   F.treeSpent = function (b) { var t = 0; D.farmTree.forEach(function (x) { if (!b || x.id === b) x.nodes.forEach(function (n) { t += F.treeRank(n.id); }); }); return t; }; F.points = function () { return Math.max(0, f().lv - 1 - F.treeSpent()); };
@@ -47,8 +47,8 @@
   F.has = function (id) { var c = D.cropById[id]; return c.from ? !!f().seeds[id] : f().lv >= c.at; };
   F.giveSeed = function (id) { var fresh = !f().seeds[id]; f().seeds[id] = 1; G.pantry.addRaw(id, 2); return fresh; };
   F.known = function () { return D.crops.filter(function (c) { return F.has(c.id); }); };
-  F.cropLv = function (id) { var n = (f().crops[id] || 0), L = 1; while (L < 25 && n >= F.cropNeed(L)) { n -= F.cropNeed(L); L++; } return L; }; F.cropNeed = function (L) { return 3 + 2 * L; };
-  F.cropAt = function (id) { var n = f().crops[id] || 0, L = 1; while (L < 25 && n >= F.cropNeed(L)) { n -= F.cropNeed(L); L++; } return { lv: L, n: n, need: F.cropNeed(L) }; };
+  F.cropLv = function (id) { var n = (f().crops[id] || 0), L = 1; while (L < D.CROP_LV && n >= F.cropNeed(L)) { n -= F.cropNeed(L); L++; } return L; }; F.cropNeed = function (L) { return 3 + 2 * L; };
+  F.cropAt = function (id) { var n = f().crops[id] || 0, L = 1; while (L < D.CROP_LV && n >= F.cropNeed(L)) { n -= F.cropNeed(L); L++; } return { lv: L, n: n, need: F.cropNeed(L) }; };
   function kept() { return 1 + G.high.val('farm'); }
   F.speed = function () { return (1 + F.upV('sprinkler') + F.tree('thumb') + G.study('soil')) * kept(); };
   F.time = function (id) { return D.cropById[id].min * 60 / F.speed(); };
@@ -80,9 +80,9 @@
     { id: 'feed', name: 'Richer feed', text: 'They work faster', v: 0.1, icon: 'wheat' },
     { id: 'room', name: 'Roomier home', text: 'Each one holds more before you need to collect', v: 2, icon: 'basket' },
     { id: 'breed', name: 'Prize stock', text: 'What they make sells for more, and is sometimes double', v: 0.08, icon: 'star' }
-  ]; D.ANIMAL_UP = 10; D.ANIMAL_DOUBLE = 0.03;
+  ]; G.capped(D, 'ANIMAL_UP', 10); D.ANIMAL_DOUBLE = 0.03;
   F.anUp = function (id, k) { var a = F.animal(id); return (a && a.up && a.up[k]) || 0; };
-  F.anUpCost = function (id, k) { var L = F.anUp(id, k); return !F.herd(id) || L >= D.ANIMAL_UP ? null : G.killGold(D.animalById[id].base + 14 + 18 * L) * 420; };
+  F.anUpCost = function (id, k) { var L = F.anUp(id, k); return !F.herd(id) || L >= D.ANIMAL_UP ? null : G.killGold(D.animalById[id].base + 14 + 18 * G.priced(L, D.ANIMAL_UP0)) * 420; };
   F.buyAnUp = function (id, k) { var c = F.anUpCost(id, k), a = F.animal(id); if (c === null || G.S.cur.gold < c) return false; G.S.cur.gold -= c; var was = F.anLook(id); if (!a.up) a.up = {}; a.up[k] = (a.up[k] || 0) + 1; G.dirty(); var now = F.anLook(id); if (now > was) G.emit('animalLook', { id: id, look: now }); return true; };
   /* upgrades of any kind, added up, change what an animal looks like */
   D.ANIMAL_LOOKS = [{ at: 6, name: 'Rebels', what: 'mohawks and dark glasses' }, { at: 15, name: 'Bikers', what: 'leather, studs and spiked collars' }, { at: 24, name: 'Robots', what: 'bolted metal and glowing eyes' }];

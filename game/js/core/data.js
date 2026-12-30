@@ -106,6 +106,16 @@
   D.REGION_LEN = 50;
   D.SKY_LEN = 600;
   D.MAX_DEPTH = 3001; /* the floor of the sky: also keeps every number finite */
+  /* every Transcendence adds the first cap again to each level cap of the Village: 30, then 60, 90 and so on */
+  G.tiers = function () { return (G.S && G.S.high && G.S.high.n) || 0; };
+  G.beyond = function () { return G.tiers() > 0; };
+  G.cap = function (n) { return n > 1 ? n * (1 + G.tiers()) : n; };
+  /* for the few bonuses with a natural ceiling (a catch that starts almost full, a roll with almost no wait): past `from` each
+     level still adds something, but less and less, and never reaches `top`. Before the first Transcendence nothing changes */
+  G.soft = function (x, from, top) { return !G.beyond() || x <= from ? x : from + (top - from) * (1 - Math.exp(-(x - from) / (top - from))); };
+  G.capped = function (o, k, first) { o[k + '0'] = first; Object.defineProperty(o, k, { enumerable: true, configurable: true, get: function () { return G.cap(first); } }); };
+  G.priced = function (L, first) { return L < first ? L : first - 1 + (L - first + 1) * 0.5; };
+  G.grown = function (base, grow, L, first) { var k = Math.min(L, first - 1); return base * Math.pow(grow, k) * Math.pow(1 + (grow - 1) * 0.35, Math.max(0, L - k)); };
 
   /* ---------- equipment ---------- */
   D.slots = ['weapon', 'helm', 'mantle', 'gauntlets', 'greaves', 'talisman'];

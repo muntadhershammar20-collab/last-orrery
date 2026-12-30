@@ -62,6 +62,20 @@
     h.ms2 = D.evoLevels.map(function (at, k) { var c = PAT2[k], stat = c === 'P' ? h.p : c === 'S' ? h.s : c === 'T' ? h.t : 'all'; return { at: at, stat: stat, v: Math.round(UNIT[stat] * STEP2[k] * 10000) / 10000, evo: true }; });
   });
 
+  /* every Transcendence adds another 1,000 levels of milestones: up to 1,000 at first, then 2,000, then 3,000. An evolved
+     hero has his six evolved ones on top of that: up to 2,000, then 3,000, then 4,000 */
+  D.MS_SPAN = 1000;
+  G.msTop = function () { return D.MS_SPAN * (1 + G.tiers()); };
+  var lists = {};
+  function shifted(m, by, evo) { var o = { at: m.at + by, stat: m.stat, v: m.v }; if (evo) o.evo = true; return o; }
+  /* the six milestones that evolving opens, where they lie now */
+  G.heroMsEvo = function (id) { var by = D.MS_SPAN * G.tiers(), k = 'e' + id + ':' + by; return lists[k] || (lists[k] = D.heroById[id].ms2.map(function (m) { return shifted(m, by, true); })); };
+  G.heroMs = function (id) {
+    var n = G.tiers(), ev = G.evolved(id), k = id + ':' + n + (ev ? 'e' : ''), l = lists[k]; if (l) return l;
+    var h = D.heroById[id]; l = h.ms.slice(); for (var t = 0; t < n; t++) h.ms2.forEach(function (m) { l.push(shifted(m, D.MS_SPAN * t)); });
+    return (lists[k] = ev ? l.concat(G.heroMsEvo(id)) : l);
+  };
+
   /* ---------- the order in which they joined you: it never changes, and every list keeps to it ---------- */
   G.nextHeroN = function () { var m = 0; G.heroOrder(); for (var id in G.S.heroes) m = Math.max(m, G.S.heroes[id].n || 0); return m + 1; };
   G.heroOrder = function () {
@@ -205,7 +219,6 @@
   G.evolved = function (id) { return !!(G.S.evo && G.S.evo.on[id]); };
   G.evoPieces = function (id) { return (G.S.evo && G.S.evo.p[id]) || 0; };
   G.heroEvoMult = function (id) { return G.evolved(id) ? D.EVO_POWER : 1; };
-  G.heroMs = function (id) { var h = D.heroById[id]; return G.evolved(id) ? h.ms.concat(h.ms2) : h.ms; };
   G.canEvolve = function (id) { return !G.evolved(id) && G.evoPieces(id) >= D.EVO_PIECES && G.heroLv(id) >= D.EVO_LEVEL; };
   G.evoOpen = function (id) { return !!(D.heroById[id] && G.S.heroes[id]) && !G.evolved(id) && G.evoPieces(id) < D.EVO_PIECES; };
   /* who the next piece is for: the hero you picked, otherwise the portrait nearest to complete, then the highest level */
@@ -227,7 +240,7 @@
   G.evolve = function (id) {
     if (!G.canEvolve(id)) return false; var s = G.S, L = G.heroLv(id);
     s.evo.on[id] = 1; delete s.evo.p[id]; if (s.evo.want === id) s.evo.want = null;
-    D.heroById[id].ms2.forEach(function (m) { if (L >= m.at) s.tally.milestones++; });
+    G.heroMsEvo(id).forEach(function (m) { if (L >= m.at) s.tally.milestones++; });
     G.dirty(); G.emit('evolve', id); return true;
   };
 

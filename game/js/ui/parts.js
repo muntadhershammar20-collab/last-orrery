@@ -79,10 +79,13 @@
   var litSeen = {};
   U.msTile = function (m, size) { return h('i', { class: 'mst' + (m.on ? ' on' : '') + (m.forever ? ' ever' : ''), style: size ? 'width:' + size + 'px;height:' + size + 'px' : null }, U.icon(m.icon, size ? size - 5 : G.run.pixel ? 17 : 26)); };
   /* the strip in a list row; tiles that light up do it with a flash */
-  U.msStrip = function (e, list, L, fresh) {
+  /* which tiles to show when there are very many: two rows of twelve around the next one */
+  U.msFrom = function (list) { if (list.length <= 24) return 0; var k = 0; while (k < list.length - 1 && list[k].on) k++; return G.clamp(Math.floor(k / 6) * 6 - 12, 0, list.length - 24); };
+  U.msStrip = function (e, all, L, fresh) {
+    var from = U.msFrom(all), list = from || all.length > 24 ? all.slice(from, from + 24) : all, key = list.length + ':' + from + ':' + all.length;
     var next = null; list.forEach(function (m) { if (!next && !m.on) next = m; });
     /* an evolved hero has a second row of tiles */
-    if (!e._t || e._t.length !== list.length) { U.clear(e); e._t = list.map(function (m) { var t = U.msTile(m); if (m.evo) t.classList.add('evo'); e.appendChild(t); return t; }); e._o = list.map(function (m) { return m.on; }); U.toggle(e, 'wrapped', list.length > 12); }
+    if (!e._t || e._k !== key) { U.clear(e); e._k = key; e._t = list.map(function (m) { var t = U.msTile(m); if (m.evo) t.classList.add('evo'); e.appendChild(t); return t; }); e._o = list.map(function (m) { return m.on; }); U.toggle(e, 'wrapped', list.length > 12); }
     list.forEach(function (m, i) { var t = e._t[i]; if (e._o[i] !== m.on) { e._o[i] = m.on; U.toggle(t, 'on', m.on); if (m.on && fresh !== false) { t.classList.remove('lit'); void t.offsetWidth; t.classList.add('lit'); } } U.toggle(t, 'next', m === next); });
   };
   /* the full grid: tap a tile and the line below explains it. Items: { at, icon, on, forever, title, text, state } */
@@ -92,6 +95,13 @@
       var lit = m.on && seen[m.at] === false, t = h('button', { class: 'mst big' + (m.evo ? ' evo' : '') + (m.on ? ' on' : '') + (m.forever ? ' ever' : '') + (m === next ? ' next' : '') + (lit ? ' lit' : ''), type: 'button', 'aria-label': 'Level ' + m.at + ': ' + m.title, onclick: function () { pick(m, t); } }, m === next ? h('u', { style: 'height:' + Math.round(100 * G.clamp((L - prev) / Math.max(1, m.at - prev), 0, 1)) + '%' }) : null, U.icon(m.icon, 32), h('b', { text: String(m.at) })); seen[m.at] = !!m.on; if (m.on) prev = m.at; m.t = t; grid.appendChild(t);
     });
     function pick(m, t) { if (cur) cur.classList.remove('sel'); cur = t; t.classList.add('sel'); U.clear(info); U.add(info, [U.icon(m.icon, 38), h('div', { class: 'grow' }, h('b', { text: m.title }), h('small', { class: 'block', text: m.text }), h('small', { class: 'block st' + (m.on ? ' ok' : ''), text: 'Level ' + m.at + ' · ' + m.state })), U.tag(m.forever ? 'forever' : 'run')]); }
+    /* a long road of milestones: the four rows around the next one, and a button for the rest */
+    var from = list.length > 30 ? U.msFrom(list) : 0, hide = list.length > 30 ? list.filter(function (m, i) { return i < from || i >= from + 24; }) : [];
+    if (hide.length) {
+      var all = h('button', { class: 'btn small wide msg-all', type: 'button', onclick: function () { open = !open; put(); G.sfx('click'); } }), open = false;
+      var put = function () { hide.forEach(function (m) { m.t.style.display = open ? '' : 'none'; }); all.textContent = open ? 'Show fewer' : 'Show all ' + list.length + ' milestones'; };
+      put(); wrap.appendChild(all);
+    }
     wrap.appendChild(grid); wrap.appendChild(info); var first = next || list[list.length - 1]; pick(first, first.t); return wrap;
   };
 })();

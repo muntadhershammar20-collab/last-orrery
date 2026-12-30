@@ -34,7 +34,15 @@
   }
   function learnPage(b) {
     b.appendChild(h('p', { class: 'note', text: 'Choose what your next journey is made of. Damage grows with the square of its level; some things grow slowly and help everywhere.' }));
+    b.appendChild(capsNote());
     [['For the fight', ['hero', 'tap', 'crit', 'boss', 'pet']], ['For the journey', ['gold', 'relic', 'art', 'memory', 'speed']], ['For the Village', ['farm', 'fish', 'mine', 'town', 'guild', 'academy', 'dungeon']]].forEach(function (g) { b.appendChild(h('h4', {}, g[0], U.tag('forever'))); g[1].forEach(function (id) { b.appendChild(card(D.highById[id])); }); });
+  }
+  /* every Transcendence raises the level caps of the Village and the reach of hero milestones: what they are now, and next */
+  function capsNote() {
+    var n = G.S.high.n, v = function (x) { return x * (1 + n) + ' → ' + x * (2 + n); }, k = function (x) { return (x * 1000).toLocaleString('en-US'); };
+    return h('div', { class: 'hk stays capsnote' }, h('h4', { text: n ? 'Your next Transcendence raises the limits again' : 'Every Transcendence raises the limits' }),
+      h('p', { text: 'Harbor gear ' + v(30) + ', nets and machines ' + v(50) + ', Farm ' + v(30) + ', Town buildings ' + v(25) + '. Pens, farm and crop levels, Mine tools, Guild, Academy and Dungeon upgrades go up the same way.' }),
+      h('p', { text: 'Hero milestones: up to level ' + k(1 + n) + ' → ' + k(2 + n) + ', and for evolved heroes ' + k(2 + n) + ' → ' + k(3 + n) + '.' }));
   }
   function list(t, l, cls) { return h('div', { class: 'hk ' + cls }, h('h4', { text: t }), l.map(function (x) { return h('p', { text: x }); })); }
   function gatePage(b) {
@@ -42,6 +50,7 @@
     b.appendChild(h('div', { class: 'hgate' }, h('small', { text: 'Laying down this journey gives you' }), h('div', { class: 'hg-l' }, U.icon(LI(), 40), n), bar, t, go));
     live.push(function () { var need = T.need(), ok = T.ready(), g = T.gain(); U.set(n, ok ? lum(g) : lum(5 + hi.n)); bar.set(ok ? 1 : s.best / need); U.set(t, ok ? 'One more at depth ' + T.nextAt() + '. Your record is ' + s.best + '. Going further pays more; so does coming back sooner.' : 'The gate opens at depth ' + need + '. Your record is ' + s.best + '.'); U.toggle(go, 'off', !ok); });
     b.appendChild(h('p', { class: 'note', text: 'Transcendence is a far bigger step than a Rewind. A Rewind takes back depth and levels. This lays down everything ordinary, and you begin again on the first road, with what you have learned.' }));
+    b.appendChild(capsNote());
     b.appendChild(h('div', { class: 'hkeeps' }, list('Starts over', T.RESETS, 'goes'), list('Stays forever', T.STAYS, 'stays')));
     if (hi.log.length) b.appendChild(h('div', { class: 'hk' }, h('h4', { text: 'Your journeys' }), hi.log.slice(-6).reverse().map(function (q, i) { return h('p', { text: 'Journey ' + (hi.n - i) + ': depth ' + q.d + ', ' + G.fmtTime(q.t) + ' of play, +' + lum(q.g) }); })));
   }
@@ -49,7 +58,7 @@
     if (!T.ready()) { G.sfx('deny'); U.toast('The gate opens at depth ' + T.need(), 'up'); return; }
     var hold = h('button', { class: 'btn big lumenbtn wide holdbtn', type: 'button' }, h('i'), h('span', { text: 'Hold to transcend' })), tm = null, sheet; function stop() { clearTimeout(tm); hold.classList.remove('down'); }
     hold.addEventListener('pointerdown', function (e) { e.preventDefault(); hold.classList.add('down'); G.buzz(20); tm = setTimeout(function () { sheet.close(); go(); }, 1500); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { hold.addEventListener(n, stop); });
-    sheet = U.sheet({ title: 'Lay down this journey?', body: h('div', {}, h('p', { class: 'center' }, h('b', { class: 'hg-n', text: '+' + lum(T.gain()) })), h('div', { class: 'hkeeps' }, list('Starts over', T.RESETS, 'goes'), list('Stays forever', T.STAYS, 'stays')), h('p', { class: 'note center', text: 'This cannot be undone. Export a copy of your save first if you want to be able to go back.' }), hold), actions: [{ label: 'Not yet' }] });
+    sheet = U.sheet({ title: 'Lay down this journey?', body: h('div', {}, h('p', { class: 'center' }, h('b', { class: 'hg-n', text: '+' + lum(T.gain()) })), h('div', { class: 'hkeeps' }, list('Starts over', T.RESETS, 'goes'), list('Stays forever', T.STAYS, 'stays')), capsNote(), h('p', { class: 'note center', text: 'This cannot be undone. Export a copy of your save first if you want to be able to go back.' }), hold), actions: [{ label: 'Not yet' }] });
   }
   /* the passage: light, the gate, and the first words of a new journey */
   function go() {
