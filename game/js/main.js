@@ -290,8 +290,8 @@
     G.audio.suspend();
   };
   app.resume = function () {
-    if (running || document.hidden) return;
-    G.audio.resume(); if (G.dg && G.dg.active) { G.dg.pause(); start(); return; }
+    if (document.hidden) return;
+    G.audio.resume(); if (running) return; if (G.dg && G.dg.active) { G.dg.pause(); start(); return; }
     cameBack();
     start();
   };
@@ -358,6 +358,8 @@
       app.save();
     }
     start();
+    /* the music begins with the game. The phone app allows sound without a tap; where a browser does not, the first tap starts it */
+    G.audio.unlock();
   }
 
   var FN = G.run.pixel ? ['17px "Jersey 15"', '20px "Jersey 20"', '16px "Pixelify Sans"'] : ['16px "Lilita One"', '700 16px Nunito', '400 16px Nunito'];
