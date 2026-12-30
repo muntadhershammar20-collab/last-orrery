@@ -13,33 +13,38 @@
   function World() { this.shots = []; this.free = []; this.foes = []; this.zones = []; this.drops = []; this.props = []; this.fxs = []; this.tasks = []; this.sounds = []; this.t = 0; this.rand = Math.random; this.slow = 1; this.hitstop = 0; this.p = null; this.flow = null; this.flowT = 0; }
   DG.World = World; var W = World.prototype;
 
-  /* ---------- the room: g is a grid of cells: 0 floor, 1 wall, 2 pit or deep water, 3 low block, 4 harmful floor ---------- */
+  /* ---------- the room: g is a grid of cells: 0 floor, 1 wall, 2 pit or deep water, 3 low block, 4 lava pit, 5 standing furniture ---------- */
   W.enter = function (room) {
     this.room = room; this.w = room.w * T; this.h = room.h * T; this.shots.forEach(function (s) { this.free.push(s); }, this); this.shots.length = 0; this.foes = []; this.zones = []; this.drops = room.drops || (room.drops = []); this.props = room.props || (room.props = []); this.fxs.length = 0; this.tasks.length = 0; this.flow = null; this.t = 0; this.pull = null; this.bossE = null; this.bossList = []; this.gadgets = []; this.decoy = null; this.killed = 0; this.hurts = 0; this.slow = 1;
   };
   W.cell = function (x, y) { var r = this.room, i = Math.floor(x / T), j = Math.floor(y / T); return i < 0 || j < 0 || i >= r.w || j >= r.h ? 1 : r.g[j * r.w + i]; };
-  W.blocked = function (x, y, fly) { var c = this.cell(x, y); return c === 1 || (c === 3 && !(fly > 1)) || (c === 2 && !fly); };
+  W.blocked = function (x, y, fly) { var c = this.cell(x, y); return c === 1 || ((c === 3 || c === 5) && !(fly > 1)) || (c === 2 && !fly); };
+  /* a lava pit stops everyone who walks, except you: you can fall in */
+  W.lavaAt = function (x, y, r) { r = r || 0; return this.cell(x - r, y - r) === 4 || this.cell(x + r, y - r) === 4 || this.cell(x - r, y + r) === 4 || this.cell(x + r, y + r) === 4; };
+  /* the nearest spot that is plain floor (for things that would otherwise lie in the lava) */
+  W.offLava = function (e) { if (!this.lavaAt(e.x, e.y, 2)) return; for (var d = 4; d < 90; d += 4) for (var k = 0; k < 12; k++) { var a = k / 12 * TAU, x = e.x + Math.cos(a) * d, y = e.y + Math.sin(a) * d; if (x > 4 && y > 4 && x < this.w - 4 && y < this.h - 4 && this.open(x, y, 3, 0) && !this.lavaAt(x, y, 3)) { e.x = x; e.y = y; return; } } };
   W.open = function (x, y, r, fly) { r = r || 0; return !(this.blocked(x - r, y - r, fly) || this.blocked(x + r, y - r, fly) || this.blocked(x - r, y + r, fly) || this.blocked(x + r, y + r, fly)); };
   /* move a body and slide along what stops it; true when something was in the way */
   W.move = function (e, dx, dy) {
-    var r = e.r * 0.72, fly = e.ghost ? 3 : e.fly || (e.z > 4 ? 1 : 0), hit = false, me = this, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 5)); if (me.stuck && !e.ghost) fly = 3;
-    function free(x, y) { return x - r >= 0 && y - r >= 0 && x + r <= me.w && y + r <= me.h && (fly === 3 || me.open(x, y, r, fly)); }
+    var r = e.r * 0.72, fly = e.ghost ? 3 : e.fly || (e.z > 4 ? 1 : 0), hit = false, me = this, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 5)); if (me.stuck && !e.ghost) fly = 3; var shy = !fly && e !== this.p;
+    function free(x, y) { return x - r >= 0 && y - r >= 0 && x + r <= me.w && y + r <= me.h && (fly === 3 || (me.open(x, y, r, fly) && !(shy && me.lavaAt(x, y, r)))); }
     var was = free(e.x, e.y); for (var i = 0; i < n; i++) { var x = e.x + dx / n, y = e.y + dy / n; if (!was) { e.x = clamp(x, r, me.w - r); e.y = clamp(y, r, me.h - r); was = free(e.x, e.y); if (!was) this.unstick(e, r, fly); continue; } if (free(x, e.y)) e.x = x; else hit = true; if (free(e.x, y)) e.y = y; else hit = true; } return hit;
   };
   /* someone who ended up inside a block (a leap over a pit, a room that changed) is set down on the nearest free spot */
-  W.unstick = function (e, r, fly) { for (var d = 4; d < 90; d += 4) for (var k = 0; k < 12; k++) { var a = k / 12 * TAU, x = e.x + Math.cos(a) * d, y = e.y + Math.sin(a) * d; if (x - r >= 0 && y - r >= 0 && x + r <= this.w && y + r <= this.h && this.open(x, y, r, fly)) { e.x = x; e.y = y; return; } } };
+  W.unstick = function (e, r, fly) { for (var d = 4; d < 90; d += 4) for (var k = 0; k < 12; k++) { var a = k / 12 * TAU, x = e.x + Math.cos(a) * d, y = e.y + Math.sin(a) * d; if (x - r >= 0 && y - r >= 0 && x + r <= this.w && y + r <= this.h && this.open(x, y, r, fly) && !(!fly && e !== this.p && this.lavaAt(x, y, r))) { e.x = x; e.y = y; return; } } };
   W.sees = function (x0, y0, x1, y1) { var d = hyp(x1 - x0, y1 - y0), n = Math.ceil(d / 7); for (var i = 1; i < n; i++) if (this.cell(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) === 1) return false; return true; };
   W.spot = function (o) { o = o || {}; var r = o.r || 8; for (var i = 0; i < 60; i++) { var x = r + 6 + this.rand() * (this.w - 2 * r - 12), y = r + 6 + this.rand() * (this.h - 2 * r - 12); if (!this.open(x, y, r, o.fly) || this.cell(x, y) === 4) continue; if (o.from && hyp(x - this.p.x, y - this.p.y) < o.from) continue; if (o.near && hyp(x - o.near[0], y - o.near[1]) > o.near[2]) continue; return [x, y]; } return [this.w / 2, this.h / 2]; };
+  function walk(v) { return !(v & 3) && v !== 4; } /* a cell a foe can walk on */
   /* the way to the player around walls: a field of steps, renewed four times a second */
   W.findWay = function () {
     var r = this.room, n = r.w * r.h, f = this.flow && this.flow.length === n ? this.flow : (this.flow = new Int16Array(n)), q = this.q || (this.q = []); f.fill(-1); q.length = 0; var p = this.decoy || this.p, i0 = clamp(Math.floor(p.x / T), 0, r.w - 1), j0 = clamp(Math.floor(p.y / T), 0, r.h - 1); f[j0 * r.w + i0] = 0; q.push(j0 * r.w + i0);
-    for (var h = 0; h < q.length; h++) { var c = q[h], x = c % r.w, y = (c - x) / r.w, v = f[c] + 1; if (x > 0 && f[c - 1] < 0 && !(r.g[c - 1] & 3)) { f[c - 1] = v; q.push(c - 1); } if (x < r.w - 1 && f[c + 1] < 0 && !(r.g[c + 1] & 3)) { f[c + 1] = v; q.push(c + 1); } if (y > 0 && f[c - r.w] < 0 && !(r.g[c - r.w] & 3)) { f[c - r.w] = v; q.push(c - r.w); } if (y < r.h - 1 && f[c + r.w] < 0 && !(r.g[c + r.w] & 3)) { f[c + r.w] = v; q.push(c + r.w); } }
+    for (var h = 0; h < q.length; h++) { var c = q[h], x = c % r.w, y = (c - x) / r.w, v = f[c] + 1; if (x > 0 && f[c - 1] < 0 && walk(r.g[c - 1])) { f[c - 1] = v; q.push(c - 1); } if (x < r.w - 1 && f[c + 1] < 0 && walk(r.g[c + 1])) { f[c + 1] = v; q.push(c + 1); } if (y > 0 && f[c - r.w] < 0 && walk(r.g[c - r.w])) { f[c - r.w] = v; q.push(c - r.w); } if (y < r.h - 1 && f[c + r.w] < 0 && walk(r.g[c + r.w])) { f[c + r.w] = v; q.push(c + r.w); } }
   };
   W.way = function (e) {
     var p = this.prey(e); if (e.fly || e.ghost || this.clearWalk(e, p)) return Math.atan2(p.y - e.y, p.x - e.x); if (!this.flow) this.findWay(); var r = this.room, i = clamp(Math.floor(e.x / T), 0, r.w - 1), j = clamp(Math.floor(e.y / T), 0, r.h - 1), b = this.flow[j * r.w + i], bx = i, by = j; if (b < 0) return Math.atan2(p.y - e.y, p.x - e.x);
     for (var y = -1; y <= 1; y++) for (var x = -1; x <= 1; x++) { var u = i + x, v = j + y; if (u < 0 || v < 0 || u >= r.w || v >= r.h) continue; var c = this.flow[v * r.w + u]; if (c < 0) continue; if (x && y && (this.flow[j * r.w + u] < 0 || this.flow[v * r.w + i] < 0)) continue; if (c < b) { b = c; bx = u; by = v; } } return Math.atan2(by * T + 8 - e.y, bx * T + 8 - e.x);
   };
-  W.clearWalk = function (e, p) { var d = hyp(p.x - e.x, p.y - e.y), n = Math.ceil(d / 8), r = Math.min(7, e.r * 0.7); for (var i = 1; i < n; i++) if (!this.open(e.x + (p.x - e.x) * i / n, e.y + (p.y - e.y) * i / n, r, 0)) return false; return true; };
+  W.clearWalk = function (e, p) { var d = hyp(p.x - e.x, p.y - e.y), n = Math.ceil(d / 8), r = Math.min(7, e.r * 0.7); for (var i = 1; i < n; i++) var x = e.x + (p.x - e.x) * i / n, y = e.y + (p.y - e.y) * i / n; if (!this.open(x, y, r, 0) || this.lavaAt(x, y, r)) return false; return true; };
 
   /* ---------- foes ---------- */
   W.spawn = function (id, x, y, o) {

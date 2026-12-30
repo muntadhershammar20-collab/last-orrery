@@ -320,3 +320,11 @@ html:not(.focus)[data-screen="hunt"] #screen { top: calc(52px + env(safe-area-in
 .gadrow .gadlv { white-space: nowrap; } .gadrow .gadtag, .gadrow .gadtake { display: inline-block; margin-top: 5px; } .gadrow .gadtake { min-height: 34px; padding: 3px 16px; }
 .msg-all { margin: 6px 0 2px; }
 .bstars.many b { font: 400 12px/12px var(--font2); margin-left: 2px; }
+
+/* what a weapon gains at level 5: quiet until earned, then gold */
+.perkline { display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; padding: 8px 12px; border: 3px dashed #8a78c0; border-radius: 10px; background: color-mix(in srgb, #8a78c0 16%, transparent); }
+.perkline b { font-size: 16px; color: #6a4a9a; }
+.perkline span { font-size: 18px; line-height: 1.15; }
+.perkline.got { border-style: solid; border-color: #e8a020; background: color-mix(in srgb, #ffc83c 30%, transparent); }
+.perkline.got b { color: #8a4a00; }
+.armcell i.got { color: #ff8a1e; text-shadow: 0 0 6px #ffd86a; }

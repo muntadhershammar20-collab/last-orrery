@@ -211,7 +211,7 @@
     }
     G.on('ability', function (id) {
       if (!live()) return; var l = lay(), b = foeBox(G.rt.enemy), k = keepPos(), i;
-      if (id === 'aegis') { num(k.x, k.y - 124, G.rt.enemy && G.rt.enemy.boss ? '+' + Math.round(G.aegisSec(G.stats())) + ' seconds' : 'Ready for the next strike', '#8fd3ff', true); burst(k.x, k.y - 40, ['#fff', '#8fd3ff'], 18, 200, { g: 0 }); }
+      if (id === 'aegis') { ring(k.x, k.y - 44, 8, 280, 0.45, '#ff8a3c', 9); num(k.x, k.y - 132 * l.ps, 'Crushing Blows!', '#ffb45a', true); burst(k.x, k.y - 40, ['#fff0a0', '#ff8a3c'], 22, 230, { g: -40, k: 'fire', r: 1.8 }); kick(0.35, 0.4); }
       if (id === 'still') { ring(b.cx, b.cy, 190, -380, 0.5, '#cfeaff', 8); white = 0.08; }
       if (id === 'nova') { meteorOn = 0.24; shots.push({ x0: b.cx - 300, y0: b.cy - 420, x1: b.cx, y1: b.cy, l: 0, m: 0.24, c: '#ffb03a', k: 'meteor', r: 34, n: 0, mute: 1 }); }
       if (id === 'warcry') { dim = Math.max(dim, 0.25); (G.stats().heroes || []).forEach(function (h) { var p = heroPos(h.slot); after(h.slot * 0.05, function () { ring(p.x, p.y, 6, 210, 0.5, '#ffb03a', 7, true); burst(p.x, p.y - 24, ['#ffe36a', '#ff9b3a'], 10, 170, { g: -80, k: 'fire', r: 1.6 }); }); }); num(W * 0.27, l.gy - 120, 'Charge!', '#ffcf5a', true); kick(0.3, 0.5); }

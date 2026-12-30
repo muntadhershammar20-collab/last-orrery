@@ -33,7 +33,7 @@
     aspd: st('Hero Attack Speed', 'Heroes attack more often.'),
     ult: st('Ultimate Charge Speed', 'Hero ultimates are ready sooner.', { sum: true }),
     ultPow: st('Ultimate Damage', 'Hero ultimates hit harder.', { sum: true }),
-    power: st('Power Strength', 'Meteor hits harder, Shield Wall holds more, War Cry and Blade Storm are stronger. Golden Rain and Stop Time stay as they are.', { sum: true }),
+    power: st('Power Strength', 'Meteor hits harder, and Crushing Blows, War Cry and Blade Storm are stronger. Golden Rain and Stop Time stay as they are.', { sum: true }),
     cdr: st('Power Recharge', 'Your powers are ready again sooner.', { sum: true }),
     tapHero: st('of Hero Damage added to every tap', 'Each tap also deals this share of what your heroes deal in a second.', { sum: true }),
     combo: st('Combo Limit', 'Combos can build higher: one more tap in a row for every step.', { sum: true, unit: '' }),
@@ -200,7 +200,8 @@
   D.abilities = [
     { id: 'nova', name: 'Meteor', icon: 'burst', cd: 45, from: { hero: 'bram', lv: 25 }, dur: 0, desc: 'Hits for 30 taps and 5 seconds of Hero Damage at once.', kind: 'Instant' },
     { id: 'harvest', name: 'Golden Rain', icon: 'coin', cd: 150, from: { hero: 'pip', lv: 50 }, dur: 20, desc: 'Enemies pay three times the gold for 20 seconds.', kind: 'Lasts 20 seconds' },
-    { id: 'aegis', name: 'Shield Wall', icon: 'shield', cd: 70, from: { hero: 'ines', lv: 50 }, dur: 0, desc: 'Holds the line: 6 more seconds for a boss fight, and the next great strike does nothing.', kind: 'Instant' },
+    /* the id stays 'aegis' so that saved levels carry over: it used to be Shield Wall */
+    { id: 'aegis', name: 'Crushing Blows', icon: 'fist', cd: 90, from: { hero: 'ines', lv: 50 }, dur: 12, desc: 'Your taps and strikes hit three times as hard for 12 seconds.', kind: 'Lasts 12 seconds' },
     { id: 'warcry', name: 'War Cry', icon: 'horn', cd: 120, from: { hero: 'tor', lv: 50 }, dur: 15, desc: 'Heroes deal three times the damage for 15 seconds.', kind: 'Lasts 15 seconds' },
     { id: 'storm', name: 'Blade Storm', icon: 'sword', cd: 110, from: { tap: 200 }, dur: 10, desc: 'You strike 12 times a second by yourself for 10 seconds.', kind: 'Lasts 10 seconds' },
     { id: 'still', name: 'Stop Time', icon: 'hourglass', cd: 100, from: { hero: 'ula', lv: 75 }, dur: 7, desc: 'The enemy freezes and the boss timer stops for 7 seconds.', kind: 'Lasts 7 seconds' }

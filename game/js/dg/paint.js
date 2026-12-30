@@ -28,11 +28,58 @@
   /* something standing in the room: a drawing (K.dg id), sorted by its feet. o: { light: [color, radius, flicker], flat, top (hangs on the wall), sway } */
   P.put = function (id, x, y, o) { this.room.deco.push(Object.assign({ id: id, x: Math.round(x), y: Math.round(y), ph: this.R() }, o || {})); };
 
+  /* ---------- one rule to read a room by: what stands up is in your way, what lies flat you walk over ---------- */
+  DG.LITTER = {}; 'ru_fern ru_flowers ru_rubble ca_buttons ca_curl ci_coins ci_lily ci_shell ci_vent cl_coal cl_cogs cl_vent cr_straw fo_ash fo_mould fo_slag fo_vent ke_drift ke_rope ke_shards li_shards ga_whites ga_lily ho_bloom ho_nest ho_pointer ho_shard'.split(' ').forEach(function (id) { DG.LITTER[id] = 1; });
+  /* flat litter is marked so it is drawn faded, without an outline; anything else standing on the floor moves against a wall and blocks the way */
+  function solidify(room) {
+    var g = room.g, w = room.w, h = room.h, keep = [], want = [];
+    room.deco.forEach(function (d) {
+      if (d.top || d.under || d.orb !== undefined || d.cell || /_none$|^li_float/.test(d.id)) { keep.push(d); return; }
+      if (DG.LITTER[d.id]) { d.litter = 1; d.flat = 1; keep.push(d); return; }
+      var i = Math.floor(d.x / T), j = Math.floor((d.y - 4) / T), v = i < 0 || j < 0 || i >= w || j >= h ? -1 : g[j * w + i]; if (v === 0 || v === 4) want.push(d); else keep.push(d);
+    });
+    if (!room.solid) { room.solid = []; want.forEach(function (d) { place(room, d); }); }
+    room.solid.forEach(function (d) { d.cells.forEach(function (q) { g[q[1] * w + q[0]] = 5; }); });
+    room.deco = keep.concat(room.solid);
+  }
+  function place(room, d) {
+    var g = room.g, w = room.w, h = room.h, W = w * T, H = h * T, art = G.dgArt && G.dgArt[d.id], n = Math.max(1, Math.min(3, Math.round(((art ? art.w : 32) - 10) / 16))), spots = [], i, j, a, b;
+    function busy(x, y) { return room.haz.some(function (z) { if (z.kind === 'saws') return z.hor ? Math.abs(y - z.y) < 18 && x > z.a - 14 && x < z.b + 14 : Math.abs(x - z.x) < 18 && y > z.a - 14 && y < z.b + 14; return z.x !== undefined && x > z.x - 12 && x < z.x + (z.w || 0) + 12 && y > z.y - 12 && y < z.y + (z.h || 0) + 12; }) || (room.drops || []).some(function (q) { return Math.hypot(q.x - x, q.y - y) < 26; }); }
+    for (j = 0; j < h; j++) for (i = 0; i + n <= w; i++) {
+      var side = i === 0 || i + n === w; if (!side && j !== 0) continue; var cx = (i + n / 2) * T, cy = j * T + 8, ok = true;
+      if ((Math.abs(cx - W / 2) < 24 + n * 8 && (j < 3 || j > h - 4)) || (Math.abs(cy - H / 2) < 32 && (i < 3 || i + n > w - 3))) continue;
+      for (a = i; a < i + n && ok; a++) if (g[j * w + a] !== 0 || busy(a * T + 8, cy)) ok = false;
+      for (b = j - 1; b <= j + 1 && ok; b++) for (a = i - 1; a <= i + n; a++) if (a >= 0 && b >= 0 && a < w && b < h && g[b * w + a] === 5) ok = false;
+      if (ok) spots.push([Math.hypot(cx - d.x, j * T + 14 - d.y), i, j]);
+    }
+    spots.sort(function (p, q) { return p[0] - q[0]; });
+    for (var k = 0; k < spots.length; k++) {
+      var cells = []; for (a = 0; a < n; a++) cells.push([spots[k][1] + a, spots[k][2]]); cells.forEach(function (q) { g[q[1] * w + q[0]] = 5; });
+      if (joined(room)) { d.cells = cells; d.x = Math.round((spots[k][1] + n / 2) * T); d.y = spots[k][2] * T + 14; d.flat = 0; room.solid.push(d); return; }
+      cells.forEach(function (q) { g[q[1] * w + q[0]] = 0; });
+    }
+  }
+  /* all the floor still hangs together */
+  function joined(room) { var g = room.g, w = room.w, n = w * room.h, seen = new Uint8Array(n), need = 0, start = -1, i; for (i = 0; i < n; i++) if (g[i] === 0) { need++; if (start < 0) start = i; } if (start < 0) return true; var q = [start], c = 0; seen[start] = 1; while (q.length) { var k = q.pop(); c++; var x = k % w, y = (k - x) / w;[[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var u = x + d[0], v = y + d[1]; if (u < 0 || v < 0 || u >= w || v >= room.h) return; var m = v * w + u; if (!seen[m] && g[m] === 0) { seen[m] = 1; q.push(m); } }); } return c === need; }
+  /* a heavy shadow under furniture, and a hard edge round every block and hole: the signs that you cannot walk there */
+  function edges(p, room) {
+    var c = p.c;
+    (room.solid || []).forEach(function (d) { var x = d.cells[0][0] * T, y = d.cells[0][1] * T, wd = d.cells.length * T; c.fillStyle = 'rgba(14,4,28,0.5)'; c.fillRect(x + 3, y + 6, wd - 6, 11); c.fillRect(x + 1, y + 8, wd - 2, 7); });
+    for (var j = 0; j < room.h; j++) for (var i = 0; i < room.w; i++) {
+      var v = at(room, i, j); if (v !== 1 && v !== 2) continue; var x = i * T, y = j * T, same = function (a, b) { return at(room, a, b) === v; }, n = !same(i, j - 1), s = !same(i, j + 1), w = !same(i - 1, j), e = !same(i + 1, j);
+      if (v === 1) { c.fillStyle = '#170a22'; if (s) c.fillRect(x, y + T, T, 1); if (w) c.fillRect(x - 1, y, 1, T); if (e) c.fillRect(x + T, y, 1, T); if (n) c.fillRect(x, y - 17, T, 1); continue; }
+      /* a hole: a pale lip on the floor, a black edge, and shade falling into it */
+      var lip = 'rgba(255,246,224,0.65)'; c.fillStyle = 'rgba(8,2,20,0.42)'; if (n) c.fillRect(x, y, T, 5); if (w) c.fillRect(x, y, 3, T); if (e) c.fillRect(x + T - 3, y, 3, T);
+      c.fillStyle = '#170a22'; if (n) c.fillRect(x, y - 1, T, 2); if (s) c.fillRect(x, y + T - 1, T, 2); if (w) c.fillRect(x - 1, y, 2, T); if (e) c.fillRect(x + T - 1, y, 2, T);
+      c.fillStyle = lip; if (n) c.fillRect(x, y - 2, T, 1); if (s) c.fillRect(x, y + T + 1, T, 1); if (w) c.fillRect(x - 2, y, 1, T); if (e) c.fillRect(x + T + 1, y, 1, T);
+    }
+  }
+
   /* ---------- the whole room ---------- */
   DG.paintRoom = function (room) {
-    var th = DG.themes[room.theme] || DG.themes.ruins, L = th.looks[room.look] || th.looks[0], M = DG.M, W = room.w * T, H = room.h * T, cv = document.createElement('canvas'); cv.width = W + M.l + M.r; cv.height = H + M.t + M.b; var c = cv.getContext('2d'); c.imageSmoothingEnabled = false; room.deco = []; room.blocks = []; room.th = th; room.L = L; var p = new Paint(c, room, L, G.seeded(room.seed + 5)); p.th = th;
+    var th = DG.themes[room.theme] || DG.themes.ruins, L = th.looks[room.look] || th.looks[0], M = DG.M, W = room.w * T, H = room.h * T, cv = document.createElement('canvas'); cv.width = W + M.l + M.r; cv.height = H + M.t + M.b; var c = cv.getContext('2d'); c.imageSmoothingEnabled = false; room.deco = []; room.blocks = []; room.th = th; room.L = L; (room.solid || []).forEach(function (d) { d.cells.forEach(function (q) { room.g[q[1] * room.w + q[0]] = 0; }); }); var p = new Paint(c, room, L, G.seeded(room.seed + 5)); p.th = th;
     if (room.type !== 'boss' || !th.bossRoom) for (var j = 0; j < room.h; j++) for (var i = 0; i < room.w; i++) if (room.g[j * room.w + i] === 3 && !room.props.some(function (q) { return q.i === i && q.j === j; }) && !(room.broke || []).some(function (b) { return b === i + '.' + j; })) room.props.push({ kind: 'low', fixed: 1, x: i * T + 8, y: j * T + 14, i: i, j: j });
-    c.fillStyle = L.void; c.fillRect(0, 0, cv.width, cv.height); c.translate(M.l, M.t); c.save(); c.beginPath(); c.rect(0, 0, W, H); room.doors.forEach(function (d, k) { if (d === null) return; if (k === 0) c.rect(W / 2 - 16, -34, 32, 34); if (k === 1) c.rect(W, H / 2 - 16, 24, 32); if (k === 2) c.rect(W / 2 - 16, H, 32, 30); if (k === 3) c.rect(-24, H / 2 - 16, 24, 32); }); c.clip(); th.floor(p, room, L); if (room.type === 'boss' && th.bossFloor) th.bossFloor(p, room, L); special(p, room, L); pits(p, room, th, L); hot(p, room); shade(p, room); c.restore(); walls(p, room, th, L); if (th.decor) th.decor(p, room, L); inner(p, room, th, L); room.bg = cv; if (!L.far) L.far = far(th, L); return cv;
+    c.fillStyle = L.void; c.fillRect(0, 0, cv.width, cv.height); c.translate(M.l, M.t); c.save(); c.beginPath(); c.rect(0, 0, W, H); room.doors.forEach(function (d, k) { if (d === null) return; if (k === 0) c.rect(W / 2 - 16, -34, 32, 34); if (k === 1) c.rect(W, H / 2 - 16, 24, 32); if (k === 2) c.rect(W / 2 - 16, H, 32, 30); if (k === 3) c.rect(-24, H / 2 - 16, 24, 32); }); c.clip(); th.floor(p, room, L); if (room.type === 'boss' && th.bossFloor) th.bossFloor(p, room, L); special(p, room, L); pits(p, room, th, L); hot(p, room); shade(p, room); c.restore(); walls(p, room, th, L); if (th.decor) th.decor(p, room, L); solidify(room); c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); edges(p, room); c.restore(); inner(p, room, th, L); room.bg = cv; if (!L.far) L.far = far(th, L); return cv;
   };
   /* the solid rock around the room: the tops of the walls going on into the dark */
   function far(th, L) { var c = document.createElement('canvas'); c.width = 144; c.height = 144; var q = new Paint(c.getContext('2d'), { w: 9, h: 9, g: new Uint8Array(81) }, L, G.seeded(9)); q.th = th; q.r(0, 0, 144, 144, L.cap[0]); th.cap(q, 0, 0, 144, 144, L); q.c.fillStyle = L.void; q.c.globalAlpha = 0.62; q.c.fillRect(0, 0, 144, 144); return c; }
@@ -40,8 +87,28 @@
   function special(p, room, L) { var W = p.W, H = p.H, x = W / 2, y = H / 2; if (room.type === 'shop') p.rug(x - 84, y - 26, 168, 56, '#2f7a6a', '#f2c65a', '#123a38'); if (room.type === 'treasure' || room.type === 'secret') p.rug(x - 24, y - 20, 48, 42, '#8a2f4a', '#f6c84e', '#43142c'); if (room.type === 'trial') { var c = p.c; for (var i = 0; i < 40; i++) { var a = i / 40 * 6.283; p.r(x + Math.cos(a) * 44 - 1, y + Math.sin(a) * 40 - 1, 3, 2, i % 2 ? '#6fb8ff' : '#2f5aa8'); if (i % 5 === 0) p.r(x + Math.cos(a) * 52 - 1, y + Math.sin(a) * 48 - 2, 3, 4, '#a8dcff'); } } if (room.type === 'camp') p.blotch(x, y, 26, 18, ['#4a3a34', '#5a463a', '#6a5444']); if (room.type === 'start') { for (i = 0; i < 24; i++) { a = i / 24 * 6.283; p.r(x + Math.cos(a) * 26 - 1, y + Math.sin(a) * 20 - 1, 2, 2, L.trim); } } }
   function at(room, i, j) { return i < 0 || j < 0 || i >= room.w || j >= room.h ? 1 : room.g[j * room.w + i]; }
   function pits(p, room, th, L) { for (var j = 0; j < room.h; j++) for (var i = 0; i < room.w; i++) if (at(room, i, j) === 2) { var x = i * T, y = j * T; p.r(x, y, T, T, L.pit[0]); } for (j = 0; j < room.h; j++) for (i = 0; i < room.w; i++) if (at(room, i, j) === 2) { x = i * T; y = j * T; var n = at(room, i, j - 1) !== 2, s = at(room, i, j + 1) !== 2, w = at(room, i - 1, j) !== 2, e = at(room, i + 1, j) !== 2; if (th.pit) th.pit(p, x, y, { n: n, s: s, w: w, e: e }, L); else { if (n) { p.r(x, y, T, 9, L.pit[1]); p.r(x, y, T, 1, L.pit[2] || L.line); for (var k = 0; k < 3; k++) p.r(x + p.R() * 14, y + 2 + p.R() * 5, 2, 1, L.pit[0]); } } if (w) p.r(x, y, 1, T, L.pit[2] || '#000'); if (e) p.r(x + 15, y, 1, T, L.pit[2] || '#000'); if (s) p.r(x, y + 15, T, 1, L.pit[2] || '#000'); } }
-  /* molten ground is the same everywhere: bright and unmistakable */
-  function hot(p, room) { for (var j = 0; j < room.h; j++) for (var i = 0; i < room.w; i++) if (at(room, i, j) === 4) { var x = i * T, y = j * T; p.r(x, y, T, T, '#ff7a28'); for (var k = 0; k < 6; k++) p.r(x + p.R() * 13, y + p.R() * 14, 3, 2, p.pick(['#ffb23c', '#ffe07a', '#e8501c'])); if (at(room, i, j - 1) !== 4) { p.r(x, y, T, 3, '#5a1c1c'); p.r(x, y + 3, T, 1, '#ffd86a'); } if (at(room, i - 1, j) !== 4) p.r(x, y, 2, T, '#7a2418'); if (at(room, i + 1, j) !== 4) p.r(x + 14, y, 2, T, '#7a2418'); if (at(room, i, j + 1) !== 4) p.r(x, y + 14, T, 2, '#7a2418'); } }
+  /* lava is a real pit, the same everywhere: a broken rock lip, the wall of the hole going down, and the molten rock deep inside */
+  function hot(p, room) {
+    function is(i, j) { return at(room, i, j) === 4; }
+    for (var j = 0; j < room.h; j++) for (var i = 0; i < room.w; i++) if (is(i, j)) {
+      var x = i * T, y = j * T, n = !is(i, j - 1), s = !is(i, j + 1), w = !is(i - 1, j), e = !is(i + 1, j), k;
+      p.r(x, y, T, T, '#d8401a'); for (k = 0; k < 7; k++) p.r(x + p.R() * 12, y + p.R() * 14, 2 + p.R() * 4, 2, p.pick(['#ff7a28', '#ff9a30', '#ffc23c', '#b82a16']));
+      if (p.R() < 0.7) { var bx = x + 3 + p.R() * 8, by = y + 4 + p.R() * 8; p.r(bx, by, 4, 2, '#ffe07a'); p.r(bx + 1, by - 1, 2, 1, '#fff4c0'); }
+      /* the far wall of the hole: this is what says it goes down */
+      if (n) { p.r(x, y, T, 10, '#2a0c10'); for (k = 0; k < T; k += 4) { var d = 5 + Math.floor(p.R() * 4); p.r(x + k, y, 3, d, p.pick(['#5a2a26', '#4a2022', '#6a342a'])); p.r(x + k, y, 1, d, '#7a4236'); } p.r(x, y + 10, T, 2, '#ffd86a'); p.r(x, y + 12, T, 1, '#ff9a30'); }
+      if (w) { p.r(x, y, 4, T, '#3a1216'); p.r(x + 4, y + (n ? 10 : 0), 1, T - (n ? 10 : 0), '#ffb23c'); }
+      if (e) { p.r(x + 12, y, 4, T, '#3a1216'); p.r(x + 11, y + (n ? 10 : 0), 1, T - (n ? 10 : 0), '#ffb23c'); }
+      if (s) { p.r(x, y + 14, T, 2, '#8a2a14'); }
+    }
+    for (j = 0; j < room.h; j++) for (i = 0; i < room.w; i++) if (is(i, j)) {
+      x = i * T; y = j * T; n = !is(i, j - 1); s = !is(i, j + 1); w = !is(i - 1, j); e = !is(i + 1, j);
+      /* the lip: a black edge, then pale broken stones around it */
+      if (n) { p.r(x, y - 1, T, 2, '#14060c'); for (k = 0; k < T; k += 5) { p.r(x + k, y - 4, 4, 3, '#d8b49a'); p.r(x + k, y - 2, 4, 1, '#8a6258'); } }
+      if (s) { p.r(x, y + 15, T, 2, '#14060c'); for (k = 0; k < T; k += 5) { p.r(x + k, y + 17, 4, 2, '#f0cfae'); p.r(x + k, y + 19, 4, 1, '#8a6258'); } }
+      if (w) { p.r(x - 1, y, 2, T, '#14060c'); for (k = 0; k < T; k += 5) { p.r(x - 4, y + k, 3, 4, '#c29a86'); p.r(x - 4, y + k + 3, 3, 1, '#7a544c'); } }
+      if (e) { p.r(x + 15, y, 2, T, '#14060c'); for (k = 0; k < T; k += 5) { p.r(x + 17, y + k, 3, 4, '#c29a86'); p.r(x + 17, y + k + 3, 3, 1, '#7a544c'); } }
+    }
+  }
   /* soft shadow where the floor meets a wall */
   function shade(p, room) { var c = p.c, W = p.W, H = p.H; c.fillStyle = 'rgba(16,6,34,0.30)'; c.fillRect(0, 0, W, 5); c.fillStyle = 'rgba(16,6,34,0.16)'; c.fillRect(0, 5, W, 4); c.fillStyle = 'rgba(16,6,34,0.18)'; c.fillRect(0, 0, 4, H); c.fillRect(W - 3, 0, 3, H); for (var j = 0; j < room.h; j++) for (var i = 0; i < room.w; i++) if (at(room, i, j) === 1) { c.fillStyle = 'rgba(16,6,34,0.28)'; if (at(room, i, j + 1) !== 1) c.fillRect(i * T, j * T + T, T, 5); if (at(room, i + 1, j) !== 1) c.fillRect(i * T + T, j * T + 2, 3, T); } }
   var KIND = { boss: ['#c22f3a', '#ff7a6a'], treasure: ['#d99a24', '#ffe07a'], trial: ['#2f6fd0', '#9fd4ff'], shop: ['#2f9a78', '#9ff0c8'], camp: ['#d2662a', '#ffc27a'], secret: null, elite: ['#8a3fc0', '#d8a0ff'] }; DG.doorKind = KIND;

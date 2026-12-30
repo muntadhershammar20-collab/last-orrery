@@ -147,6 +147,13 @@
   /* a weapon you know can be practised five times; +8% each */
   G.capped(D, 'DG_RANK', 5); Q.rank = function (id) { return S().rank[id] || 0; }; Q.rankCost = function (id) { var L = Q.rank(id), w = D.dgWeaponById[id]; return L >= D.DG_RANK ? null : Math.round(G.grown(90 + 26 * w.from, 2.3, L, D.DG_RANK0)); };
   Q.buyRank = function (id) { var c = Q.rankCost(id); if (!S().arms[id] || c === null || S().marks < c) return false; S().marks -= c; S().rank[id] = Q.rank(id) + 1; return true; };
+  /* practised five times, a weapon does something new as well */
+  D.DG_PERK = 5; D.dgPerk = {
+    sword: 'The third cut sends a flying cut across the room', shortbow: 'Every third shot is a fan of three arrows', daggers: 'The lunge also throws three knives', spark: 'The spark shocks twice and jumps on to four more foes', spear: 'The third thrust strikes three ways at once',
+    crossbow: 'Fires two bolts at once', hammer: 'Every blow sends out a second, wider shockwave', axes: 'Throws two axes at once', frost: 'Five ice shards instead of three', whip: 'Cracks twice, and lashes behind you as well',
+    longbow: 'A full draw looses three arrows', ember: 'The third cut sends three waves of fire', flame: 'Breathes two streams of fire', repeater: 'Bursts of five bolts for the cost of three', scythe: 'Every swing goes all the way round, farther and harder',
+    star: 'Looses two stars at once', chakram: 'Throws two rings at once', storm: 'Lightning strikes twice, on a second foe if there is one', flail: 'A second head swings on the other side', orrery: 'Six planets circle you instead of three' };
+  Q.perk = function (id) { return Q.rank(id) >= D.DG_PERK; };
   Q.knows = function (id) { return !!S().arms[id]; }; Q.learn = function (id) { if (S().arms[id]) return false; S().arms[id] = 1; return true; };
   Q.openFloor = function (n) { return n >= 1 && n <= D.DG_FLOORS && n <= S().best + 1; };
   /* how much can hit you before you go down: five hearts and three plates at the very most, whatever adds them up */
