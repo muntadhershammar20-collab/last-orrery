@@ -120,7 +120,7 @@
     [function () { return G.high.seen(); }, 'Transcendence', 'The largest step there is. It lays down everything ordinary, Rewinds and artifacts too, and pays Lumens. What you learn with them, your keepsakes and your records stay forever.'],
     ['guild', 'Guild', 'Missions run in real time, also while the game is closed. Longer ones pay more gold and experience by the hour; short ones bring more chests and stars.'],
     ['market', 'Town', 'Buildings cost gold, last forever and each helps in its own way. Serve a customer yourself for three times the price.'],
-    ['rewind', 'Rewind and artifacts', 'When the climb slows down, Rewind for relics. Artifacts are never lost, and three from the same planet set that planet turning again for one more bonus. Each artifact has milestones: at level 10 it doubles, and later ones add more.'],
+    ['rewind', 'Rewind and artifacts', 'When the climb slows down, Rewind for relics. Artifacts are never lost, and three from the same planet complete that planet for one more bonus. Each artifact has milestones: at level 10 it doubles, and later ones add more.'],
     [null, 'Time away', 'Your heroes and pets go on fighting while the game is closed, for up to 12 hours at first.']
   ];
   function help(box) {

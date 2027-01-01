@@ -6,7 +6,7 @@
 
   /* ---------- balance: every pacing knob in one place (checked by tools/sim3.js) ---------- */
   D.tune = {
-    hpBase: 18, hpCurve: [[1, 0.25], [12, 0.215], [25, 0.18], [40, 0.155], [60, 0.182], [130, 0.222], [400, 0.229], [560, 0.218], [690, 0.168], [850, 0.132], [920, 0.118], [1000, 0.108], [1100, 0.1]], atkBase: 1.5, atkGrow: 1.092, atkMore: 0.028, goldBase: 1.6, goldGrow: 1.118, bossHp: 8, bossGrow: 0.0255,
+    hpBase: 18, hpCurve: [[1, 0.25], [12, 0.215], [25, 0.18], [40, 0.155], [60, 0.182], [130, 0.222], [400, 0.229], [560, 0.218], [690, 0.168], [850, 0.132], [920, 0.118], [1000, 0.108], [1100, 0.1]], atkBase: 1.5, atkGrow: 1.092, atkMore: 0.028, goldBase: 1.6, goldGrow: 1.118, bossCurve: [[10, 5], [30, 5.5], [50, 5.5], [70, 7], [100, 14], [150, 45], [200, 85], [350, 190], [460, 420], [550, 520], [850, 640], [960, 900], [3000, 900]],
     tapBase: 5, tapStep: 1.0492, tapGrow: 1.12, hpTrain: 60, armTrain: 2,
     heroPow: 5, heroStep: 1.076, heroHire: 15, heroGrow: 1.07,
     petBase: 0.018, autoStrike: 1,
@@ -31,13 +31,13 @@
     chest: st('Chest Gold', 'More gold inside chests.'),
     xp: st('Experience', 'You level up faster, and every level is a skill point.', { sum: true }),
     aspd: st('Hero Attack Speed', 'Heroes attack more often.'),
-    ult: st('Ultimate Charge Speed', 'Hero ultimates are ready sooner.', { sum: true }),
-    ultPow: st('Ultimate Damage', 'Hero ultimates hit harder.', { sum: true }),
-    power: st('Power Strength', 'Meteor hits harder, and Crushing Blows, War Cry and Blade Storm are stronger. Golden Rain and Stop Time stay as they are.', { sum: true }),
-    cdr: st('Power Recharge', 'Your powers are ready again sooner.', { sum: true }),
+    ult: st('Ultimate Charge Speed', 'Hero ultimates are ready sooner. Each further bonus adds a little less.', { sum: true }),
+    ultPow: st('Ultimate Damage', 'Hero ultimates hit harder. Each further bonus adds a little less than the one before.', { sum: true }),
+    power: st('Power Strength', 'Meteor, Crushing Blows, War Cry, Blade Storm and Stop Time are stronger. Each further bonus adds a little less than the one before. Golden Rain stays as it is.', { sum: true }),
+    cdr: st('Power Recharge', 'Your powers are ready again sooner. Each further bonus adds a little less.', { sum: true }),
     tapHero: st('of Hero Damage added to every tap', 'Each tap also deals this share of what your heroes deal in a second.', { sum: true }),
     combo: st('Combo Limit', 'Combos can build higher: one more tap in a row for every step.', { sum: true, unit: '' }),
-    bossTime: st('Seconds to Beat a Boss', 'More time to beat each boss.', { sum: true, unit: '' }),
+    bossTime: st('Seconds to Beat a Boss', 'More time to beat each boss. Each further bonus adds a little less.', { sum: true, unit: '' }),
     petXp: st('Pet Experience', 'Pets level up faster.', { sum: true }),
     petBonus: st('Pet Bonuses', 'The bonus each pet gives you is stronger.', { sum: true }),
     petCd: st('Pet Ability Recharge', 'Pet abilities are ready again sooner.', { sum: true }),
@@ -152,9 +152,9 @@
     set('gilded', 'Gilded', 'Gold', '#ffc94a', 70, { gold: 0.4 }, { flag: 'set_gilded' }, 'Bosses pay five times as much gold', ['gold', 'xp', 'all']),
     set('dawn', 'Dawnseeker', 'Critical hits', '#ffe58a', 100, { critc: 0.05 }, { flag: 'set_dawn' }, 'Critical Hit Damage is doubled', ['critd', 'critc', 'weak']),
     set('choir', 'Beastkeeper', 'Pets', '#ff9ad5', 130, { pet: 0.5 }, { flag: 'set_choir' }, 'Pets attack twice as often', ['pet', 'petXp', 'hero']),
-    set('tide', 'Tidebreaker', 'Bosses', '#4fc3ff', 170, { boss: 0.35 }, { flag: 'set_tide' }, 'Bosses wait 10 seconds longer', ['boss', 'hero', 'critd']),
+    set('tide', 'Tidebreaker', 'Bosses', '#4fc3ff', 170, { boss: 0.35 }, { flag: 'set_tide' }, 'Bosses wait 6 seconds longer', ['boss', 'hero', 'critd']),
     set('void', 'Voidwalker', 'Powers', '#a77bff', 220, { power: 0.5 }, { flag: 'set_void' }, 'Powers and pet abilities recharge a third faster', ['power', 'cdr', 'tap']),
-    set('astro', 'Stargazer', 'Ultimates', '#8ffff0', 300, { ult: 0.3 }, { flag: 'set_astro' }, 'Ultimates hit three times as hard', ['ult', 'hero', 'aspd']),
+    set('astro', 'Stargazer', 'Ultimates', '#8ffff0', 300, { ult: 0.3 }, { flag: 'set_astro' }, 'Ultimates hit half again as hard', ['ult', 'hero', 'aspd']),
     set('dream', 'Dreamwalker', 'Balance', '#9fb4ff', 380, { all: 0.25 }, { flag: 'set_dream' }, 'Double Gold While Away, and 50% more All Damage', ['tap', 'hero', 'gold'])
   ];
   D.setById = {}; D.sets.forEach(function (s) { D.setById[s.id] = s; });
@@ -198,12 +198,12 @@
 
   /* ---------- active powers: most are taught by heroes, one by your own taps ---------- */
   D.abilities = [
-    { id: 'nova', name: 'Meteor', icon: 'burst', cd: 45, from: { hero: 'bram', lv: 25 }, dur: 0, desc: 'Hits for 30 taps and 5 seconds of Hero Damage at once.', kind: 'Instant' },
+    { id: 'nova', name: 'Meteor', icon: 'burst', cd: 45, from: { hero: 'bram', lv: 25 }, dur: 0, desc: 'Hits for several seconds of your whole team’s damage at once.', kind: 'Instant' },
     { id: 'harvest', name: 'Golden Rain', icon: 'coin', cd: 150, from: { hero: 'pip', lv: 50 }, dur: 20, desc: 'Enemies pay three times the gold for 20 seconds.', kind: 'Lasts 20 seconds' },
     /* the id stays 'aegis' so that saved levels carry over: it used to be Shield Wall */
-    { id: 'aegis', name: 'Crushing Blows', icon: 'fist', cd: 90, from: { hero: 'ines', lv: 50 }, dur: 12, desc: 'Your taps and strikes hit three times as hard for 12 seconds.', kind: 'Lasts 12 seconds' },
-    { id: 'warcry', name: 'War Cry', icon: 'horn', cd: 120, from: { hero: 'tor', lv: 50 }, dur: 15, desc: 'Heroes deal three times the damage for 15 seconds.', kind: 'Lasts 15 seconds' },
-    { id: 'storm', name: 'Blade Storm', icon: 'sword', cd: 110, from: { tap: 200 }, dur: 10, desc: 'You strike 12 times a second by yourself for 10 seconds.', kind: 'Lasts 10 seconds' },
+    { id: 'aegis', name: 'Crushing Blows', icon: 'fist', cd: 90, from: { hero: 'ines', lv: 50 }, dur: 12, desc: 'Your taps and strikes hit harder for 12 seconds.', kind: 'Lasts 12 seconds' },
+    { id: 'warcry', name: 'War Cry', icon: 'horn', cd: 120, from: { hero: 'tor', lv: 50 }, dur: 15, desc: 'Heroes deal more damage for 15 seconds.', kind: 'Lasts 15 seconds' },
+    { id: 'storm', name: 'Blade Storm', icon: 'sword', cd: 110, from: { tap: 200 }, dur: 10, desc: 'You strike several extra times a second by yourself for 10 seconds.', kind: 'Lasts 10 seconds' },
     { id: 'still', name: 'Stop Time', icon: 'hourglass', cd: 100, from: { hero: 'ula', lv: 75 }, dur: 7, desc: 'The enemy freezes and the boss timer stops for 7 seconds.', kind: 'Lasts 7 seconds' }
   ];
   D.abById = {}; D.abilities.forEach(function (a) { D.abById[a.id] = a; });
@@ -224,7 +224,7 @@
     tm(75, 'Keen Eye', '+4% Critical Hit Chance', { mod: { critc: 0.04 }, icon: 'eye' }),
     tm(100, 'Rally', 'While you tap, heroes deal 25% more.', { power: 'rally', icon: 'people' }),
     tm(150, 'Cruel Edge', '+40% Critical Hit Damage', { mod: { critd: 0.4 }, icon: 'sword' }),
-    tm(200, 'Blade Storm', 'A new power: you strike 12 times a second by yourself for 10 seconds.', { power: 'storm', ability: 'storm', icon: 'sword' }),
+    tm(200, 'Blade Storm', 'A new power: for 10 seconds you strike several times a second by yourself.', { power: 'storm', ability: 'storm', icon: 'sword' }),
     tm(300, "Hero's Edge", 'Each tap also deals 1% of what your heroes deal in a second.', { power: 'edge', icon: 'people' }),
     tm(400, 'Second Strike', 'One tap in five is answered by a hero with a full blow.', { power: 'second', icon: 'people' }),
     tm(500, 'Finisher', 'A tap finishes off anything below 12% health. Bosses: below 4%.', { power: 'finish', icon: 'skull' }),
@@ -238,39 +238,54 @@
   function pet(id, name, rar, pw, stat, val, like, cd, ab, text, el) { return { id: id, name: name, rar: rar, power: pw, stat: stat, val: val, like: like, cd: cd, ab: ab, text: text, el: el }; }
   D.petLikes = { kill: 'Defeating enemies', boss: 'Beating bosses', tap: 'Your taps', depth: 'Reaching new depths', fish: 'Fishing', mission: 'Guild missions', power: 'Using powers', chest: 'Opening chests', mine: 'Mining' };
   D.familiars = [
-    pet('emberkit', 'Emberkit', 0, 1, 'gold', 0.1, 'kill', 90, 'Treasure Nose', 'Digs up the gold of {v} enemies.', 'ember'),
-    pet('pebble', 'Pebbleback', 0, 0.9, 'boss', 0.07, 'boss', 75, 'Stone Skin', 'The boss clock runs at half speed for {v} seconds, and strikes do nothing.', 'stone'),
-    pet('koi', 'Drift Koi', 0, 0.95, 'xp', 0.1, 'fish', 100, 'High Tide', 'Heroes attack half again as fast for {v} seconds, and a boss waits 3 seconds longer.', 'tide'),
-    pet('finch', 'Breeze Finch', 0, 1, 'aspd', 0.05, 'depth', 90, 'Tailwind', 'Heroes attack twice as fast for {v} seconds.', 'gale'),
-    pet('moth', 'Glimmer Moth', 0, 0.9, 'power', 0.15, 'power', 100, 'Second Light', 'Every power recharges by {v} seconds.', 'radiant'),
-    pet('hush', 'Hush Cat', 0, 1.05, 'critc', 0.02, 'tap', 80, 'Pounce', 'Every tap is a critical hit for {v} seconds.', 'void'),
-    pet('newt', 'Cinder Newt', 1, 1.2, 'tap', 0.12, 'tap', 85, 'Fire Breath', 'Burns the enemy for the damage of {v} taps.', 'ember'),
-    pet('axolotl', 'Pearl Axolotl', 1, 1.1, 'critd', 0.08, 'fish', 70, 'Regrow', 'Gives back {v} seconds of a boss fight.', 'tide'),
-    pet('toad', 'Moss Toad', 1, 1.15, 'chest', 0.3, 'chest', 240, 'Long Tongue', 'Your next chest is a better one. Also digs up the gold of {v} enemies.', 'stone'),
-    pet('ferret', 'Storm Ferret', 1, 1.15, 'weak', 0.3, 'tap', 75, 'Bright Mark', 'The weak point stays open for {v} seconds.', 'gale'),
-    pet('hare', 'Lantern Hare', 2, 1.3, 'critd', 0.12, 'depth', 95, 'Quick Foot', 'Critical hits deal double for {v} seconds.', 'radiant'),
-    pet('owl', 'Twilight Owl', 2, 1.3, 'cdr', 0.04, 'power', 95, 'Night Double', 'Every tap strikes twice for {v} seconds.', 'void'),
-    pet('drake', 'Magma Drake', 2, 1.35, 'boss', 0.13, 'boss', 100, 'Molten Bite', 'Bites off {v}% of a boss\'s health, or finishes a lesser enemy.', 'ember'),
-    pet('abyss', 'Abyss Jelly', 3, 1.5, 'bossTime', 2, 'mission', 120, 'Deep Calm', 'The boss timer stops for {v} seconds.', 'tide'),
-    pet('thstag', 'Thunder Fawn', 3, 1.5, 'hero', 0.15, 'boss', 90, 'Thunder Call', 'Lightning worth {v} seconds of Hero Damage.', 'gale'),
-    pet('golemite', 'Geode Golemite', 3, 1.45, 'ore', 0.12, 'mine', 110, 'Crystal Shield', 'The next great strike does nothing, and everything hits a third harder for {v} seconds.', 'stone'),
-    pet('whale', 'Aurora Whale', 4, 1.75, 'all', 0.09, 'fish', 130, 'Aurora Song', 'Everyone deals double damage for {v} seconds.', 'radiant'),
-    pet('devling', 'Little Muncher', 5, 2.2, 'all', 0.13, 'kill', 140, 'Devour', 'Swallows a lesser enemy whole, or {v}% of a boss.', 'void')
+    pet('emberkit', 'Emberkit', 0, 1, 'gold', 0.1, 'kill', 90, 'Golden Inferno', 'Splits the ground and throws up the gold of {v} enemies, striking for {d} seconds of your damage.', 'ember'),
+    pet('pebble', 'Pebbleback', 0, 0.9, 'boss', 0.07, 'boss', 75, 'Mountain Bulwark', 'Walls rise: for {v} seconds the boss clock runs at half speed and strikes do nothing. A boulder strikes for {d} seconds of your damage.', 'stone'),
+    pet('koi', 'Drift Koi', 0, 0.95, 'xp', 0.1, 'fish', 100, 'Tidal Surge', 'A wave strikes for {d} seconds of your damage. Heroes attack half again as fast for {v} seconds, and a boss waits 3 seconds longer.', 'tide'),
+    pet('finch', 'Breeze Finch', 0, 1, 'aspd', 0.05, 'depth', 90, 'Hurricane Wings', 'A whirlwind strikes for {d} seconds of your damage. Heroes attack twice as fast for {v} seconds.', 'gale'),
+    pet('moth', 'Glimmer Moth', 0, 0.9, 'power', 0.15, 'power', 100, 'Second Dawn', 'A new sunrise strikes for {d} seconds of your damage, and every power recharges by {v} seconds.', 'radiant'),
+    pet('hush', 'Hush Cat', 0, 1.05, 'critc', 0.02, 'tap', 80, 'Thousand Claws', 'Claws from the dark strike for {d} seconds of your damage. Every tap is a critical hit for {v} seconds.', 'void'),
+    pet('newt', 'Cinder Newt', 1, 1.2, 'tap', 0.12, 'tap', 85, 'Dragonfire Torrent', 'A river of fire burns the enemy for {d} seconds of your damage.', 'ember'),
+    pet('axolotl', 'Pearl Axolotl', 1, 1.1, 'critd', 0.08, 'fish', 70, 'Spring of Renewal', 'Turns back {v} seconds of a boss fight, and the water strikes for {d} seconds of your damage.', 'tide'),
+    pet('toad', 'Moss Toad', 1, 1.15, 'chest', 0.3, 'chest', 240, 'Grand Gulp', 'Snatches the gold of {v} enemies, makes your next chest a better one and strikes for {d} seconds of your damage.', 'stone'),
+    pet('ferret', 'Storm Ferret', 1, 1.15, 'weak', 0.3, 'tap', 75, 'Lightning Mark', 'Bolts strike for {d} seconds of your damage and hold the weak point open for {v} seconds.', 'gale'),
+    pet('hare', 'Lantern Hare', 2, 1.3, 'critd', 0.12, 'depth', 95, 'Lightspeed Dance', 'A blur of blows for {d} seconds of your damage. Critical hits deal double for {v} seconds.', 'radiant'),
+    pet('owl', 'Twilight Owl', 2, 1.3, 'cdr', 0.04, 'power', 95, 'Midnight Library', 'Twin owls strike for {d} seconds of your damage. Every tap strikes twice for {v} seconds.', 'void'),
+    pet('drake', 'Magma Drake', 2, 1.35, 'boss', 0.13, 'boss', 100, 'Magma Jaws', 'Jaws of molten rock bite for {d} seconds of your damage, and swallow a lesser enemy whole.', 'ember'),
+    pet('abyss', 'Abyss Jelly', 3, 1.5, 'bossTime', 2, 'mission', 120, 'Abyssal Stillness', 'The deep strikes for {d} seconds of your damage, and the boss timer stops for {v} seconds.', 'tide'),
+    pet('thstag', 'Thunder Fawn', 3, 1.5, 'hero', 0.15, 'boss', 90, 'Storm Crown', 'The sky comes down in forks, worth {d} seconds of your damage.', 'gale'),
+    pet('golemite', 'Geode Golemite', 3, 1.45, 'ore', 0.12, 'mine', 110, 'Crystal Citadel', 'Crystals erupt for {d} seconds of your damage. The next great strike does nothing, and everything hits a third harder for {v} seconds.', 'stone'),
+    pet('whale', 'Aurora Whale', 4, 1.75, 'all', 0.09, 'fish', 130, 'Aurora Symphony', 'The sky sings for {d} seconds of your damage, and everyone deals half again as much for {v} seconds.', 'radiant'),
+    pet('devling', 'Little Muncher', 5, 2.2, 'all', 0.13, 'kill', 140, 'World Devour', 'Opens a hole in the sky that strikes for {d} seconds of your damage, and swallows a lesser enemy whole.', 'void')
   ];
   D.petVal = { emberkit: [18, 2.6], pebble: [6, 0.1], koi: [8, 0.12], finch: [10, 0.15], moth: [12, 0.25], hush: [6, 0.1], newt: [40, 1.5], axolotl: [60, 2], toad: [36, 4.4], ferret: [5, 0.08], hare: [8, 0.12], owl: [8, 0.12], drake: [8, 0.12], abyss: [6, 0.1], thstag: [25, 0.7], golemite: [150, 3], whale: [10, 0.12], devling: [12, 0.13] };
+  /* the four names of each pet: as it hatches, and after each of its three evolutions */
+  D.petForms = {
+    emberkit: ['Emberkit', 'Cinderfox', 'Blazewarden', 'Solarflare Warden'], pebble: ['Pebbleback', 'Cairnshell', 'Cragholm', 'Worldshell'], koi: ['Drift Koi', 'Veilfin', 'Tidewyrm', 'Deepcrown Wyrm'],
+    finch: ['Breeze Finch', 'Galecrest', 'Tempest Roc', 'Skyfall Roc'], moth: ['Glimmer Moth', 'Prismwing', 'Aurelian Monarch', 'Sunveil Monarch'], hush: ['Hush Cat', 'Dusk Prowler', 'Nightmane', 'Voidmane'],
+    newt: ['Cinder Newt', 'Slag Salamander', 'Kiln King', 'Wildfire King'], axolotl: ['Pearl Axolotl', 'Coral Axolotl', 'Reef Monarch', 'Tidepearl Monarch'], toad: ['Moss Toad', 'Bog Bulwark', 'Grovemaw', 'Elder Grovemaw'],
+    ferret: ['Storm Ferret', 'Voltstreak', 'Thunderlord', 'Tempest Lord'], hare: ['Lantern Hare', 'Waylight Hare', 'Beacon Warden', 'Dawnlight Warden'], owl: ['Twilight Owl', 'Inkwing', 'Midnight Archivist', 'Starbound Archivist'],
+    drake: ['Magma Drake', 'Lavaclaw', 'Calderax', 'Calderax Prime'], abyss: ['Abyss Jelly', 'Fathom Bell', 'Abyssal Sovereign', 'Starless Sovereign'], thstag: ['Thunder Fawn', 'Bolt Buck', 'Stormantler', 'Skybreaker'],
+    golemite: ['Geode Golemite', 'Geode Brute', 'Prism Colossus', 'Starheart Colossus'], whale: ['Aurora Whale', 'Borealis Whale', 'Polaris Leviathan', 'Zenith Leviathan'], devling: ['Little Muncher', 'Big Muncher', 'Star Devourer', 'World Devourer']
+  };
+  /* when each great move lands, in seconds of its show: the blow is dealt at the last of them */
+  D.petHit = { emberkit: [1.45], pebble: [1.7], koi: [1.75], finch: [1.8], moth: [1.9], hush: [1.85], newt: [1.55], axolotl: [1.95], toad: [1.3], ferret: [1.85], hare: [1.8], owl: [1.55, 1.8], drake: [1.65], abyss: [1.85], thstag: [1.3, 1.55, 1.9], golemite: [1.85], whale: [1.9], devling: [1.95] };
+  /* how hard each move hits compared with the others: those made for hitting hit harder */
+  D.petForce = { newt: 1.6, drake: 1.7, thstag: 1.6, devling: 1.7 };
   D.famN = D.familiars.length; D.famById = {}; D.familiars.forEach(function (f) { D.famById[f.id] = f; });
   D.famRarity = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'];
   D.famRarityColor = ['#b86a32', '#4fae45', '#2f86dd', '#9450dd', '#ee8a1c', '#e0406c'];
-  D.eggWeights = [54, 25, 13, 5.7, 1.5, 0.8];
+  D.eggWeights = [46, 28, 17, 6.5, 1.8, 0.7];
+  /* never unlucky for long: [rarity, eggs] means that many eggs in a row always hold at least one of that rarity or better */
+  D.eggSure = [[2, 8], [3, 30], [4, 100]];
   D.PET_MAX = 150;
-  D.petStages = [[1, 'Young'], [10, 'Grown'], [25, 'Proud'], [50, 'Radiant'], [80, 'Legendary'], [120, 'Ancient']];
+  D.petStages = [[1, 'Rank 1'], [10, 'Rank 2'], [25, 'Rank 3'], [50, 'Rank 4'], [80, 'Rank 5'], [120, 'Rank 6']];
 
   /* ---------- skills: five ways to play ---------- */
   function N(id, name, max, fx, desc, need) { return { id: id, name: name, max: max, fx: fx, desc: desc, need: need || 0 }; }
-  function tree(id, name, icon, color, blurb, root, pathA, a, pathB, b, keys, star, mastery) {
-    return { id: id, name: name, icon: icon, color: color, blurb: blurb, root: root, pathA: pathA, a: a, pathB: pathB, b: b, keys: keys, star: star, mastery: mastery };
+  function tree(id, name, icon, color, blurb, root, pathA, a, pathB, b, keys, star) {
+    return { id: id, name: name, icon: icon, color: color, blurb: blurb, root: root, pathA: pathA, a: a, pathB: pathB, b: b, keys: keys, star: star };
   }
-  D.KEY_NEED = 25; D.STAR_NEED = 40; D.MASTERY_NEED = 50;
+  D.KEY_NEED = 25; D.STAR_NEED = 40;
   D.trees = [
     tree('blade', 'Blade', 'sword', '#ff9a5c', 'For players who love to tap.',
       N('bl0', 'Sharp Edge', 10, { tap: 0.08 }, '+{v} Tap Damage'),
@@ -282,8 +297,7 @@
         N('bl6', 'Borrowed Strength', 5, { tapHero: 0.004 }, 'Each tap also deals {v} of Hero Damage', 16)],
       [{ id: 'executioner', name: 'Executioner', desc: 'Weak points deal three times the damage, but your combo limit is halved.' },
         { id: 'tempest', name: 'Tempest', desc: 'Your combo limit is doubled, and a combo never falls below half of it.' }],
-      N('blS', 'Answering Star', 10, { answer: 0.03 }, 'Second Strike comes {v} more often, and before level 400 too', 40),
-      N('blM', 'Blade Mastery', 200, { tap: 0.03 }, '+{v} Tap Damage', 50)),
+      N('blS', 'Answering Star', 10, { answer: 0.03 }, 'Second Strike comes {v} more often, and before level 400 too', 40)),
     tree('captain', 'Captain', 'people', '#8fd3ff', 'For players who lead an army.',
       N('ca0', 'Drill', 10, { hero: 0.08 }, '+{v} Hero Damage'),
       'Army', [N('ca1', 'Quick March', 10, { aspd: 0.02 }, '+{v} Hero Attack Speed', 3),
@@ -294,8 +308,7 @@
         N('ca6', 'Boss Tactics', 5, { boss: 0.08 }, '+{v} Boss Damage', 16)],
       [{ id: 'elite', name: 'Chosen Six', desc: 'The six heroes on screen deal double damage. The others deal half.' },
         { id: 'army', name: 'Whole Army', desc: 'Every hero you have hired in this run adds 4% Hero Damage.' }],
-      N('caS', "Captain's Star", 10, { chain: 0.015 }, 'Ultimates fire by themselves against bosses, and each one charges the others by {v}', 40),
-      N('caM', 'Captain Mastery', 200, { hero: 0.03 }, '+{v} Hero Damage', 50)),
+      N('caS', "Captain's Star", 10, { chain: 0.015 }, 'Ultimates fire by themselves against bosses, and each one charges the others by {v}', 40)),
     tree('precision', 'Precision', 'eye', '#ffe58a', 'Critical hits and powers.',
       N('pr0', 'Cruelty', 10, { critd: 0.08 }, '+{v} Critical Hit Damage'),
       'Critical', [N('pr1', 'Sharp Eyes', 10, { critc: 0.01 }, '+{v} Critical Hit Chance', 3),
@@ -306,8 +319,7 @@
         N('pr6', 'Long Breath', 5, { powDur: 0.08 }, 'Timed powers last {v} longer', 16)],
       [{ id: 'glass', name: 'Glass Cannon', desc: 'Critical hits deal double, but bosses leave 8 seconds sooner.' },
         { id: 'focus', name: 'Cold Focus', desc: 'Every power you use makes all hits critical for 4 seconds.' }],
-      N('prS', 'Heart of the Hunt', 10, { last: 0.04 }, 'When a boss drops below 30% health its timer runs at half speed and everything hits {v} harder', 40),
-      N('prM', 'Precision Mastery', 200, { critd: 0.03 }, '+{v} Critical Hit Damage', 50)),
+      N('prS', 'Heart of the Hunt', 10, { last: 0.04 }, 'When a boss drops below 30% health its timer runs at half speed and everything hits {v} harder', 40)),
     tree('fortune', 'Treasure', 'coin', '#ffc94a', 'Gold, chests and equipment.',
       N('fo0', 'Magpie', 10, { gold: 0.08 }, '+{v} Gold Earned'),
       'Plunder', [N('fo1', 'Trophy Hunter', 10, { bossGold: 0.1 }, 'Bosses pay {v} more gold', 3),
@@ -318,8 +330,7 @@
         N('fo6', 'Collector', 5, { relic: 0.04 }, '+{v} Relics from Rewinding', 16)],
       [{ id: 'hoarder', name: 'Hoarder', desc: 'Double Gold Earned, but a quarter less Equipment Chance.' },
         { id: 'treasure', name: 'Treasure Hunter', desc: 'Equipment rolls its rarity twice and keeps the better one, but you earn a quarter less gold.' }],
-      N('foS', 'Windfall Star', 10, { windfall: 0.005 }, 'Every chest, mission and catch has a {v} chance to pay ten times as much', 40),
-      N('foM', 'Treasure Mastery', 200, { gold: 0.03 }, '+{v} Gold Earned', 50)),
+      N('foS', 'Windfall Star', 10, { windfall: 0.005 }, 'Every chest, mission and catch has a {v} chance to pay ten times as much', 40)),
     tree('companion', 'Companion', 'paw', '#ff9ad5', 'For players who trust their pets.',
       N('co0', 'Kinship', 10, { pet: 0.1 }, '+{v} Pet Damage'),
       'Bond', [N('co1', 'Good Teacher', 10, { petXp: 0.05 }, '+{v} Pet Experience', 3),
@@ -330,11 +341,10 @@
         N('co6', 'Home Fires', 5, { petHome: 0.05 }, 'Unequipped pets give {v} more of their bonus', 16)],
       [{ id: 'soloist', name: 'Best Friend', desc: 'You can equip only one pet. It hits 4 times as hard and its bonus is tripled.' },
         { id: 'ensemble', name: 'The Pack', desc: 'One more pet can be equipped.' }],
-      N('coS', 'Pack Star', 10, { pack: 0.06 }, 'For 10 seconds after a pet ability, everything hits {v} harder', 40),
-      N('coM', 'Companion Mastery', 200, { pet: 0.04 }, '+{v} Pet Damage', 50))
+      N('coS', 'Pack Star', 10, { pack: 0.1 }, 'For 10 seconds after a pet move, everything hits {v} harder', 40))
   ];
   D.nodeById = {}; D.treeById = {};
-  D.trees.forEach(function (t) { D.treeById[t.id] = t; t.nodes = [t.root].concat(t.a, t.b, [t.star, t.mastery]); t.nodes.forEach(function (n) { n.tree = t.id; D.nodeById[n.id] = n; }); });
+  D.trees.forEach(function (t) { D.treeById[t.id] = t; t.nodes = [t.root].concat(t.a, t.b, [t.star]); t.nodes.forEach(function (n) { n.tree = t.id; D.nodeById[n.id] = n; }); });
   D.totalSkillRanks = D.trees.reduce(function (s, t) { return s + 1 + t.nodes.reduce(function (q, n) { return q + n.max; }, 0); }, 0);
 
   /* ---------- codex ---------- */

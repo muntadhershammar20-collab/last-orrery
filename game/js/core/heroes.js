@@ -163,8 +163,9 @@
   G.heroStats = function (out, sum, mul, all) {
     var hired = G.hired(), m = mul('hero') * all * out.critAvg * out.aspd * (G.has('army') ? 1 + 0.04 * hired.length : 1), elite = G.has('elite'), slot = {}, front = (elite ? 2 : 1) * (out.flags.fxFront ? 1.45 : 1);
     G.partyList().forEach(function (p) { slot[p.id] = p.slot; });
+    var honour = 1 + sum('honour'), champion = G.has('champion') ? 2 : 1;
     out.heroMult = m; out.heroes = []; out.bench = 0; out.heroDps = 0; out.each = {};
-    hired.forEach(function (id) { var h = D.heroById[id], on = slot[id] !== undefined, dps = G.heroPower(id) * m * (on ? front : elite ? 0.5 : 1); out.each[id] = dps; out.heroDps += dps; if (on) out.heroes.push({ id: id, slot: slot[id], cls: h.cls, el: h.el, dps: dps, interval: D.heroClasses[h.cls].every / Math.min(3, out.aspd) }); else out.bench += dps; });
+    hired.forEach(function (id) { var h = D.heroById[id], on = slot[id] !== undefined, dps = G.heroPower(id) * m * (on ? front : elite ? 0.5 : 1) * (G.evolved(id) ? honour : 1) * (slot[id] === 0 ? champion : 1); out.each[id] = dps; out.heroDps += dps; if (on) out.heroes.push({ id: id, slot: slot[id], cls: h.cls, el: h.el, dps: dps, interval: D.heroClasses[h.cls].every / Math.min(3, out.aspd) }); else out.bench += dps; });
   };
 
   function has(e, t) { return e.traits.indexOf(t) >= 0; }
@@ -178,7 +179,8 @@
   };
   function strikeHero(hh, raw, o) {
     var rt = G.rt, e = rt.enemy; if (!e || e.hp <= 0) return 0; o = o || {};
-    var dmg = G.wound(raw * G.heroVs(e, G.stats()) * G.heroNow(), 0.6);
+    var st = G.stats(), long = 1 + st.march * Math.min(10, e.t), last = e.boss && e.hp < e.max * 0.5 ? 1 + st.noRetreat : 1;
+    var dmg = G.wound(raw * G.heroVs(e, st) * G.heroNow() * long * last, 0.6);
     G.emit('hit', { src: hh ? 'hero' : 'army', dmg: dmg, el: hh && hh.el, slot: hh && hh.slot, cls: hh && hh.cls, id: hh && hh.id, ult: o.ult, answer: o.answer });
     if (e.hp <= 0) G.killNow(); return dmg;
   }
@@ -197,7 +199,7 @@
   G.heroUlt = function (slot) {
     var rt = G.rt, st = G.stats(), hh = null; if (!G.ultReady(slot) || !rt.enemy) return false;
     st.heroes.forEach(function (x) { if (x.slot === slot) hh = x; }); if (!hh) return false;
-    rt.ult[slot] = 0; G.S.stats.ults++; G.emit('ult', { slot: slot, cls: hh.cls, id: hh.id });
+    rt.ult[slot] = 0; G.S.stats.ults++; G.emit('ult', { slot: slot, cls: hh.cls, id: hh.id }); if (st.drum > 0) rt.drum = 8;
     if (st.chain) for (var j = 0; j < 6; j++) if (j !== slot) rt.ult[j] = Math.min(1, rt.ult[j] + st.chain);
     var d = hh.dps * st.ultPow, o = { ult: true };
     if (hh.cls === 'vanguard') { rt.wall = 1; strikeHero(hh, d * 30, o); }
@@ -262,7 +264,7 @@
     return best;
   };
   G.autoBuy = function (part) {
-    var s = G.S, n = 0, sh = G.shares(), floor = s.cur.gold * (1 - (part || 1));
+    var s = G.S, n = 0, sh = G.shares(), floor = Math.max(s.cur.gold * (1 - (part || 1)), G.shop ? G.shop.reserve() : 0); /* and what you are saving for at the Shop */
     while (n < 500) { var b = G.bestBuy(s.cur.gold - floor, sh); if (!b) break; if (b.kind === 'hero') G.buyHero(b.id, b.n); else G.buyTrain(b.id, b.n); n++; if (n % 6 === 0) sh = G.shares(); }
     return n;
   };

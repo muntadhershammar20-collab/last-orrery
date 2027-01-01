@@ -26,26 +26,34 @@
   function five(id, k, L) { var f = D.powerUps[id].five; return f && f[k] ? f[k] * Math.floor((n(id, L) + 1) / 5) : 0; }
   G.powFive = five;
   G.powerCd = function (id, st, L) { return (D.abById[id].cd + five(id, 'cd', L)) / (st || G.stats()).cdr; };
-  G.powerDur = function (id, st, L) { return D.abById[id].dur ? (D.abById[id].dur + five(id, 'dur', L)) * (st || G.stats()).powDur : 0; };
+  /* a power that deals damage is never up for more than two fifths of the time: it stays an event */
+  G.powerDur = function (id, st, L) { if (!D.abById[id].dur) return 0; var d = (D.abById[id].dur + five(id, 'dur', L)) * (st || G.stats()).powDur; return id === 'harvest' ? d : Math.min(d, 0.4 * D.abById[id].cd / (st || G.stats()).cdr); };
 
   /* ---------- what each power really does with everything you have: [label, value, how it is written] ---------- */
   var F = function (x) { return G.fmt(x); }, X = function (x) { return '×' + (x < 100 ? (Math.round(x * 100) / 100).toFixed(x < 10 ? 2 : 1).replace(/\.?0+$/, '') : G.fmt(x)); }, P = function (x) { var v = x * 100; return (v < 10 ? Math.round(v * 100) / 100 : v < 1000 ? Math.round(v * 10) / 10 : G.fmt(v)) + '%'; }, S = function (x) { return Math.round(x * 10) / 10 + 's'; }, Q = function (x) { return '+' + P(x); };
-  G.novaDamage = function (st, L) { return (st.strike * st.critAvg * 30 + st.heroDps * 5) * st.power * G.powK('nova', L); };
-  G.warcryBonus = function (st, L) { return 2 * Math.sqrt(st.power) * G.powK('warcry', L); };
+  /* The five that deal damage. Each runs from its first strength to its full one over its levels, and Power Strength adds a
+     little on top: enough to break a boss that is just out of reach, never enough to carry the team far past where it can stand */
+  G.might = function (st) { return 1 + 0.08 * Math.log(Math.max(1, (st || G.stats()).power)); };
+  function span(id, L, st, from, to) { var q = Math.min(1, n(id, L) / (G.powerMax(id) - 1)); return (from + (to - from) * q) * G.might(st); }
+  G.novaSeconds = function (st, L) { return span('nova', L, st, 4, 12); };
+  G.novaDamage = function (st, L) { return G.ownDps(st) * G.novaSeconds(st, L); };
+  G.warcryBonus = function (st, L) { return span('warcry', L, st, 0.5, 1.5); };
+  G.stormRate = function (st, L) { return span('storm', L, st, 4, 10); };
+  G.stillBonus = function (st, L) { return span('still', L, st, 0, 0.8); };
   G.harvestX = function (L) { return 1 + 2 * G.powK('harvest', L); };
   /* Crushing Blows: how much harder your own hits land while it lasts, on top of the usual */
-  G.blowsBonus = function (st, L) { return 2 * Math.pow(st.power, 0.25) * G.powK('aegis', L); };
+  G.blowsBonus = function (st, L) { return span('aegis', L, st, 0.5, 1.5); };
   G.finishAt = function (boss, L) { return (boss ? 0.04 : 0.12) * G.powK('finish', L); };
   G.shockTake = function (boss, L) { return (boss ? 0.1 : 0.4) * G.powK('shock', L); };
   G.powerNums = function (id, st, L) {
     var cd = function () { return ['Ready again after', G.powerCd(id, st, L), S, 1]; }, dur = function () { return ['Lasts', G.powerDur(id, st, L), S]; }, k = G.powK(id, L);
     switch (id) {
-      case 'nova': return [['Damage', G.novaDamage(st, L) * (st.flags.fxMeteor ? 2 : 1), F], cd()];
+      case 'nova': return [['Damage', G.novaDamage(st, L) * (st.flags.fxMeteor ? 1.4 : 1), F], ['Worth this many seconds of your team', G.novaSeconds(st, L) * (st.flags.fxMeteor ? 1.4 : 1), S], cd()];
       case 'harvest': return [['Gold from enemies', G.harvestX(L), X], dur(), cd()];
       case 'aegis': return [['Your Tap Damage', 1 + G.blowsBonus(st, L), X], dur(), cd()];
       case 'warcry': return [['Hero Damage', 1 + G.warcryBonus(st, L), X], dur(), cd()];
-      case 'storm': return [['Damage of one strike', (st.strike * st.critAvg + st.edge) * k, F], ['Strikes a second', 12 * Math.sqrt(st.power), function (x) { return G.fmt1(x); }], dur(), cd()];
-      case 'still': return [['Damage to a frozen enemy', k - 1, Q], dur(), cd()];
+      case 'storm': return [['Extra strikes a second', G.stormRate(st, L), function (x) { return String(Math.round(x * 100) / 100); }], ['Damage of one strike', st.strike * st.critAvg + st.edge, F], dur(), cd()];
+      case 'still': return [['Damage to a frozen enemy', G.stillBonus(st, L), Q], dur(), cd()];
       case 'weak': return [['Damage in the golden ring', st.weak, X], ['Rings appear', st.weakRate, function (x) { return X(x) + ' as often'; }]];
       case 'combo': return [['Each tap in a row', 0.01 * k, Q], ['With a full combo of ' + st.combo, 0.01 * k * st.combo, Q]];
       case 'heavy': return [['Damage of a Heavy Blow', st.heavy, X]];
@@ -62,8 +70,8 @@
   G.powerText = function (id) {
     var st = G.stats(), r = G.powerNums(id, st, Math.max(1, G.powerLv(id))), v = r.map(function (q) { return q[2](q[1]); }), d = D.abById[id] ? r.filter(function (q) { return q[0] === 'Lasts'; })[0] : null, sec = d ? Math.round(d[1] * 10) / 10 + ' seconds' : '';
     switch (id) {
-      case 'nova': return (st.flags.fxMeteor ? 'Two meteors fall and deal ' : 'A meteor falls and deals ') + v[0] + ' damage at once.'; case 'harvest': return 'Enemies pay ' + v[0].slice(1) + ' times the gold for ' + sec + '.'; case 'aegis': return 'Your taps and strikes hit ' + v[0].slice(1) + ' times as hard for ' + sec + '.';
-      case 'warcry': return 'Heroes deal ' + v[0].slice(1) + ' times the damage for ' + sec + '.'; case 'storm': return 'You strike ' + v[1] + ' times a second by yourself for ' + sec + '.'; case 'still': return 'The enemy freezes and the boss timer stops for ' + sec + '.' + (r[0][1] > 0 ? ' It takes ' + v[0].slice(1) + ' more damage.' : '');
+      case 'nova': return (st.flags.fxMeteor ? 'Two meteors fall and deal ' : 'A meteor falls and deals ') + v[0] + ' damage at once: ' + v[1].slice(0, -1) + ' seconds of your whole team.'; case 'harvest': return 'Enemies pay ' + v[0].slice(1) + ' times the gold for ' + sec + '.'; case 'aegis': return 'Your taps and strikes hit ' + v[0].slice(1) + ' times as hard for ' + sec + '.';
+      case 'warcry': return 'Heroes deal ' + v[0].slice(1) + ' times the damage for ' + sec + '.'; case 'storm': return 'You strike ' + v[0] + ' extra times a second by yourself for ' + sec + '.'; case 'still': return 'The enemy freezes and the boss timer stops for ' + sec + '.' + (r[0][1] > 0.004 ? ' It takes ' + v[0] + ' more damage.' : '');
       case 'weak': return 'A golden ring appears on enemies. Tap it for ' + v[0].slice(1) + ' times the damage.'; case 'combo': return 'Every tap in a row adds ' + v[0].slice(1) + ' damage, up to ' + st.combo + ' taps.'; case 'heavy': return (st.heavyEvery === 10 ? 'Every tenth tap' : 'Every ' + st.heavyEvery + 'th tap') + ' lands with ' + v[0].slice(1) + ' times the force.';
       case 'rally': return 'While you tap, heroes deal ' + v[0].slice(1) + ' more damage.'; case 'edge': return 'Each tap also deals ' + v[1] + ' of what your heroes deal in a second.'; case 'second': return 'One tap in five is answered by a hero with ' + v[0] + ' of a full blow.';
       case 'finish': return 'A tap finishes off anything below ' + v[0] + ' health. Bosses: below ' + v[1] + '.'; case 'shock': return 'When a tap kills, the next enemy starts with ' + v[0] + ' of its health gone.'; case 'breaker': return 'One tap in a hundred hits for ' + v[0].slice(1) + ' times the damage.';

@@ -23,8 +23,8 @@
   /* Call when the game opens or returns to the screen. Time already paid out is never paid twice, whatever the clock does. */
   G.resume = function (now) {
     var s = G.S; if ((s.clockMax || 0) > now + 30 * 86400000) s.clockMax = now;
-    var away = (now - Math.max(s.lastSeen, s.clockMax || 0)) / 1000; s.lastSeen = now; s.clockMax = Math.max(s.clockMax || 0, now); if (!(away > 5)) return null;
-    var was = G.silent; G.silent = true; var sum; try { sum = G.catchUp(away); } finally { G.silent = was; } return sum;
+    var away = (now - Math.max(s.lastSeen, s.clockMax || 0)) / 1000; s.lastSeen = now; s.clockMax = Math.max(s.clockMax || 0, now); if (!(away > 5)) { G.skyRefund(); return null; }
+    var was = G.silent; G.silent = true; var sum; try { sum = G.catchUp(away); } finally { G.silent = was; } G.skyRefund(); return sum;
   };
   G.codexTier = function (sp) { var k = G.S.codex[sp.id] || 0, steps = sp.boss ? D.bossSteps : D.codexSteps, t = 0; while (t < steps.length && k >= steps[t]) t++; return t; };
   G.codexTotal = function () { var t = 0; D.species.forEach(function (sp) { t += G.codexTier(sp); }); return t; };

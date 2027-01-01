@@ -117,18 +117,19 @@
      to someone who has just landed a perfect catch, or in the gold of a rare ripple */
   H.habit = function (f) { return f.i === 6 ? 'night' : f.i === 7 ? 'day' : f.tier === 4 ? 'legend' : ''; };
   H.habitText = function (f) { return { night: 'Comes only at night, from seven in the evening to six.', day: 'Comes only by day, from six in the morning to seven.', legend: 'Shows itself after a perfect catch, or in a golden ripple.' }[H.habit(f)] || (f.i % 2 ? 'Comes a little more often at night.' : 'Comes a little more often by day.'); };
-  H.comes = function (f, golden) { var k = H.habit(f), n = H.night(); return k === 'night' ? n : k === 'day' ? !n : k === 'legend' ? !!(golden || h().proud || H.has('bell')) : true; };
+  H.comes = function (f, golden) { var k = H.habit(f), n = H.night(); return k === 'night' ? n : k === 'day' ? !n : k === 'legend' ? !!(golden || h().proud || H.has('bell') || h().lure > 0) : true; };
 
   /* ---------- what is under a shadow, and what it pays ---------- */
   H.roll = function (w, golden, sure) {
     var luck = (1 + 0.06 * H.lv('bait') + (golden ? 2.5 : 0) + (G.ops ? G.ops.lampLuck() : 0)) * G.stats().rare, night = H.night(), list = D.fish.filter(function (f) { return f.w === w && (!sure || f.tier >= sure) && H.comes(f, golden); });
-    return list[G.weighted(list.map(function (f) { var x = WEIGHT[f.tier] * (f.tier >= 2 ? luck : 1) * (golden && f.tier === 0 ? 0.1 : 1); if (f.tier === 4 && night && H.has('moonlure')) x *= 3; if ((f.i % 2 === 1) === night) x *= 1.25; if (!H.rec(f.id) && f.tier < 3) x *= 1.8; if (G.S.tally.hand < 3 && f.tier) x = 0; return x; }))].id;
+    return list[G.weighted(list.map(function (f) { var x = WEIGHT[f.tier] * (f.tier >= 2 ? luck : 1) * (golden && f.tier === 0 ? 0.1 : 1); if (f.tier === 4 && night && H.has('moonlure')) x *= 3; if (f.tier === 4 && h().lure > 0) x *= 8; if ((f.i % 2 === 1) === night) x *= 1.25; if (!H.rec(f.id) && f.tier < 3) x *= 1.8; if (G.S.tally.hand < 3 && f.tier) x = 0; return x; }))].id;
   };
   H.shadow = function () { var n = G.S.tally.hand, chest = n > 3 && Math.random() < (H.has('magnet') ? 0.12 : 0.06), golden = !chest && n > 4 && Math.random() < 0.08, sure = H.has('bell') && (n + 1) % 10 === 0 ? 3 : 0; return { chest: chest, golden: golden, id: chest ? null : H.roll(h().water, golden, sure) }; };
   H.goldOf = function (f) { return G.huntHour() / 60 * MIN[f.tier] * (1 + 0.08 * f.w) * G.fishPay(); };
   G.fishPay = function () { return (1 + (G.town ? 0.06 * G.town.lv('aqua') * G.town.boost('aqua') : 0)) * G.stats().fish; };
   /* land a fish by hand. q: share of the fight it spent in your green area; perfect: it never got out */
   H.land = function (id, q, golden, perfect) {
+    if (h().lure > 0) h().lure--; /* a bought Golden Lure lasts six landed fish */
     var f = D.fishById[id], s = G.S, r = H.rec(id), first = !r, k = perfect ? 2 : 1; if (first) r = h().fish[id] = { n: 0, hand: 0, best: 0, stars: 0 };
     var size = G.clamp(Math.round(22 + 45 * Math.random() + 25 * q + (perfect ? 10 : 0) + (golden ? 8 : 0) + H.sinkerSize()), 5, 100), n = H.has('twin') && Math.random() < 0.15 ? 2 : 1, stars = size >= 96 ? 3 : size >= 82 ? 2 : size >= 62 ? 1 : 0, up = stars > r.stars, record = size > r.best;
     r.n += n; r.hand += n; r.best = Math.max(r.best, size); r.stars = Math.max(r.stars, stars); s.tally.hand += n; if (perfect) s.tally.perfect++; h().proud = perfect ? 1 : 0; if (stars === 3) s.tally.trophies++;

@@ -340,3 +340,94 @@ html:not(.focus)[data-screen="hunt"] #screen { top: calc(52px + env(safe-area-in
 
 /* the big step a mine tool takes every fifth level */
 .buyrow .mile { font-weight: 800; font-size: 12px; line-height: 15px; color: #c0561a; margin-top: 2px; }
+
+/* ---------- pets: the showcase, the nest, the forms, the move ---------- */
+.showcase { position: relative; text-align: center; margin: 4px 6px 12px; padding: 8px; background: var(--sheet); border-radius: 14px; color: var(--ink); }
+.stage-wrap { display: flex; justify-content: center; width: 100%; background: none; border: 0; padding: 0; }
+.pet-stage { display: block; margin: 0 auto; border-radius: 12px; max-width: 100%; }
+.pet-demo { display: block; margin: 0 auto 6px; border-radius: 10px; max-width: 100%; }
+.stage-wrap.unknown canvas { filter: brightness(0) drop-shadow(0 0 4px var(--el)); }
+.show-name { margin: 6px 0 2px; font-size: 1.1em; }
+.row2 { display: flex; gap: 10px; margin-top: 8px; justify-content: center; }
+.row2 .btn { flex: 1; }
+.egg-card2 .cardhead { margin: 0; }
+.nest { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; justify-content: center; min-height: 44px; margin: 6px 0; }
+.nest-egg { display: inline-block; animation: eggrock 1.9s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes eggrock { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-9deg); } 84% { transform: rotate(9deg); } 92% { transform: rotate(-5deg); } }
+.nest-more { align-self: center; }
+.evo-ready { text-align: center; box-shadow: 0 0 0 2px #ffd23c inset; }
+.ready-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+.ready-row .bare { background: none; border: 0; padding: 0; }
+.buffs h3 { margin: 0 0 6px; }
+.bufflist { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
+.buff { background: rgba(80, 180, 90, .2); border-radius: 8px; padding: 3px 7px; font-size: .88em; font-weight: 700; }
+.petbook { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0; }
+.bookcell { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; border-radius: 10px; padding: 6px 2px; background: var(--sheet); color: var(--ink); font: inherit; box-shadow: 0 0 0 2px var(--rar) inset; min-width: 0; }
+.bookcell small { max-width: 100%; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.bookcell i { font-style: normal; font-size: .72em; color: var(--ink-dim); }
+.bookcell.dark .pic { filter: brightness(0) opacity(.45); }
+.pet-title { text-align: center; }
+.pet-title h2 { margin: 6px 0 2px; }
+.petxp { margin: 4px 0; text-align: center; }
+.pet-h { margin: 14px 0 6px; text-align: center; }
+.forms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
+.form { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; border: 0; border-radius: 10px; padding: 5px 1px; background: rgba(120, 70, 90, .12); color: var(--ink); font: inherit; min-width: 0; }
+.form .formpic { display: flex; align-items: flex-end; justify-content: center; height: 78px; }
+.form b { font-size: .72em; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.form small { font-size: .72em; color: var(--ink-dim); }
+.form.sel { box-shadow: 0 0 0 2px var(--el) inset; background: color-mix(in srgb, var(--el) 25%, transparent); }
+.form.ready { box-shadow: 0 0 0 3px #ffd23c inset; }
+.form.ready small { color: #b86a00; font-weight: 700; }
+.form.dark .pic { filter: brightness(0) opacity(.5); }
+.evolve-go { width: 100%; margin: 4px 0 8px; }
+.movecard { text-align: center; box-shadow: 0 0 0 2px var(--el) inset; }
+.movecard .movename { display: block; font-size: 1.25em; font-family: var(--font2); margin-bottom: 3px; }
+.movecard .btn { margin-top: 8px; width: 100%; }
+.evo-text h2 { margin: 8px 0 2px; }
+.hatchgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hatchcell { display: flex; flex-direction: column; align-items: center; gap: 1px; border: 0; border-radius: 10px; padding: 6px 2px; background: rgba(120, 70, 90, .12); color: var(--ink); font: inherit; box-shadow: 0 0 0 2px var(--rar) inset; animation: cpop .4s cubic-bezier(.3, 1.8, .5, 1) backwards; min-width: 0; }
+.hatchcell b { font-size: .8em; line-height: 1.1; text-align: center; }
+.hatchcell small { font-size: .72em; }
+.hatchcell.isnew { background: rgba(255, 210, 60, .3); }
+.raterow { border-radius: 10px; padding: 6px 9px; margin: 6px 0; box-shadow: 0 0 0 2px var(--rar) inset; }
+.ratehead { display: flex; justify-content: space-between; }
+
+/* the two pages of a constellation */
+.skytabs { display: flex; gap: 8px; margin: 0 0 8px; }
+.skytabs button { flex: 1; font: inherit; color: #d9cffa; background: rgba(46, 36, 92, .85); border: 0; border-radius: 12px; padding: 7px 6px; box-shadow: inset 0 0 0 2px #5a4e94; line-height: 1.15; }
+.skytabs button.on { color: #1a0f24; background: var(--c); box-shadow: inset 0 0 0 2px #fff0c0; }
+.skytabs b { display: block; } .skytabs em { display: block; font-style: normal; font-size: .78em; opacity: .85; min-height: 1em; }
+.starmap.deep { background: radial-gradient(circle at 50% 72%, color-mix(in srgb, var(--c) 46%, #170a3a), #070318 72%); }
+.star.ultimate .star-face { width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 0 3px #ffe36a, 0 0 22px 6px var(--c); }
+.star.ultimate.far .star-face { box-shadow: 0 0 0 3px #7a6a3a; }
+.stardetail .ult-tag { color: #b8560a; font-weight: 700; }
+
+.starmap, .starmap * { touch-action: pan-y; }
+.skytabs button { padding: 5px 6px; } .skytabs em { font-size: .72em; min-height: 0; }
+[data-edition="pixel"] .starmap, .starmap { height: clamp(360px, 50vh, 500px) !important; }
+
+/* ---------- the Shop ---------- */
+.shopv { padding-bottom: 24px; }
+.shop-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 2px 2px 10px; }
+.shop-clock, .shop-purse { display: flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 12px; background: #3a1c52; color: #fff6dc; border: 2px solid #ffc93c; font-size: 13px; }
+.shop-clock b { color: #ffe36a; white-space: nowrap; }
+.shop-purse b { color: #ffe36a; font-size: 15px; }
+.shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 9px; border-radius: 16px; background: linear-gradient(180deg, #b8663a, #8a4526); border: 3px solid #5a2a1c; box-shadow: inset 0 0 0 2px #ffc93c; }
+.shop-slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 3px; min-height: 124px; padding: 8px 4px 6px; border: 3px solid var(--rc); border-radius: 14px; background: linear-gradient(180deg, #fff9ea, #ffe8c2); color: #2a1530; box-shadow: 0 3px 0 #3a1c36; }
+.shop-slot:active { transform: translateY(2px); box-shadow: 0 1px 0 #3a1c36; }
+.shop-pic { height: 56px; display: flex; align-items: center; justify-content: center; }
+.shop-name { font-weight: 800; font-size: 11.5px; line-height: 1.15; text-align: center; min-height: 27px; display: flex; align-items: center; justify-content: center; }
+.shop-cost { display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; padding: 3px 2px; border-radius: 9px; background: #3a1c52; color: #ffe36a; font-weight: 800; font-size: 13px; }
+.shop-cost.short { color: #ff9ab0; }
+.shop-slot.sold { filter: saturate(0.25); opacity: 0.62; }
+.shop-slot.saving { box-shadow: 0 0 0 3px #3fae4a, 0 3px 0 3px #3a1c36; }
+.shop-save { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 1px 8px; border-radius: 9px; background: #2f9e44; color: #fff; font-size: 10.5px; font-weight: 800; }
+.shop-slot.sold .shop-cost { background: #c41a66; color: #fff; }
+.shop-detail h4 { margin: 10px 0 4px; }
+.shop-detail .shop-price b { display: flex; align-items: center; gap: 2px; }
+.shop-detail .warn { color: #c41a66; font-weight: 800; }
+.shop-got .gotrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-bottom: 7px; animation: gotin 0.35s ease-out both; }
+.shop-got small { display: block; }
+@keyframes gotin { from { transform: translateY(14px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+.newsrow { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; text-align: left; }
+.newsrow .ico { flex: none; }

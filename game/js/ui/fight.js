@@ -220,16 +220,43 @@
       play('keeper');
     });
     function coinRain(y) { part({ x: rnd(0, W), y: y === undefined ? -12 : y, vx: 0, vy: rnd(120, 220), g: 200, m: rnd(1, 1.7), c: '#fcc93f', r: 4.6, k: 'coin', floor: lay().gy + rnd(20, 90) }); }
-    /* each pet does its own thing when you call on it */
-    G.on('petAbility', function (d) {
-      if (!live()) return; var l = lay(), b = foeBox(G.rt.enemy), k = keepPos(), f = D.famById[d.id], p = famPos(0), c = ELC[f.el] || '#ffe07a', id = d.id, i; play('fam0'); ring(p.x, p.y, 6, 210, 0.4, c, 7, true); part({ x: p.x, y: p.y - 18, m: 0.4, c: c, r: 80, k: 'glow' }); burst(p.x, p.y - 18, ['#fff', c], 16, 190, { g: 0 }); num(p.x + 6, p.y - 74, f.ab + '!', c, true);
-      if (id === 'emberkit' || id === 'toad') for (i = 0; i < 26; i++) part({ x: p.x + rnd(-10, 30), y: p.y - 10, vx: rnd(-60, 180), vy: rnd(-340, -170), g: 620, m: rnd(0.7, 1.1), c: '#fcc93f', r: 4.6, k: 'coin', floor: l.gy + rnd(20, 80), home: i < 10 });
-      else if (id === 'pebble' || id === 'golemite' || id === 'axolotl') { ring(k.x, k.y - 44, 12, 220, 0.6, c, 9); burst(k.x, k.y - 44, ['#fff', c], 22, 180, { g: 0 }); }
-      else if (id === 'newt' || id === 'drake') for (i = 0; i < 26; i++) (function (i) { after(i * 0.018, function () { part({ x: p.x + 14, y: p.y - 22, vx: (b.cx - p.x) * rnd(1.6, 2.2), vy: (b.cy - p.y) * rnd(1.4, 2.1), m: 0.5, c: FXC.ember[i % 4], r: rnd(6, 14), k: 'fire' }); }); })(i);
-      else if (id === 'thstag') for (i = 0; i < 3; i++) (function (i) { after(0.09 * i, function () { bolt(b.cx + rnd(-30, 30), b.cy + 10, c); white = 0.07; kick(0.35, 0.5); }); })(i);
-      else if (id === 'devling') { ring(b.cx, b.cy, 150, -300, 0.5, '#b98cff', 12); dim = 0.4; } else if (id === 'abyss') ring(b.cx, b.cy, 140, -260, 0.6, '#5cc8ff', 9);
-      else { (G.stats().heroes || []).forEach(function (h) { var z = heroPos(h.slot); ring(z.x, z.y, 5, 170, 0.45, c, 5, true); }); ring(k.x, k.y, 8, 190, 0.45, c, 6, true); }
+    /* a pet's great move takes the stage: the same show as its demonstration */
+    var show = null, herd = [];
+    G.on('petAbility', function (d) { if (live() && G.ui.petShow) { show = G.ui.petShow.make(d.id, G.petEvo(d.id)); herd = []; } });
+    /* Stampede: the other pets run their own moves straight after, faster */
+    G.on('stampede', function (d) { herd = d.ids.slice(); shoutOut('STAMPEDE!', '#8fe47a'); });
+    function drawShow(real) {
+      if (!show && herd.length && G.ui.petShow) { var nx = herd.shift(); show = G.ui.petShow.make(nx, G.petEvo(nx)); show.fast = D.STAMPEDE_SPEED; }
+      if (!show) return; var l = lay(), e = G.rt.enemy, b = e ? foeBox(e) : null, M = G.ui.petShow;
+      if (b) show.at = { fx: b.cx, fy: b.cy, fw: b.w || 90, fh: b.h || 100 };
+      var at = show.at || { fx: l.ex, fy: l.ey - 50, fw: 90, fh: 100 }, k = keepPos(), hit0 = show.t;
+      if (!M.step(show, real * (show.fast || 1))) { show = null; return; }
+      D.petHit[show.id].forEach(function (t) { if (hit0 < t && show.t >= t) kick(0.7, 1); });
+      M.draw(ctx, show, { W: W, H: l.vh, top: l.top + 6, gy: l.gy + 14, fx: at.fx, fy: at.fy, fw: at.fw, fh: at.fh, tx: k.x, ty: k.y - 30 });
+      var f = M.flash(show); if (f > 0) { ctx.globalAlpha = f; ctx.fillStyle = '#ffffff'; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }
+    }
+    /* ---------- the deep stars, when they wake ---------- */
+    var shout = null; function shoutOut(a, c) { shout = { t: 0, a: a, c: c }; }
+    G.on('cuts', function (d) {
+      if (!live()) return; shoutOut('THOUSAND CUTS', '#d6f4ff'); dim = Math.max(dim, 0.5); G.sfx('breaker');
+      for (var i = 0; i < d.n; i++) (function (i) { after(i * 0.5 / d.n, function () { if (!live()) return; var b = foeBox(G.rt.enemy), x = b.cx + rnd(-34, 34), y = b.cy + rnd(-40, 40); slash(x, y, 2, i % 3 ? '#ffffff' : '#8fe4ff', i % 2 ? 1 : -1, rnd(-1.2, 1.2)); burst(x, y, ['#ffffff', '#8fe4ff'], 4, 220); hitFoe(3); if (i % 4 === 0) G.sfx('tap'); }, true); })(i);
+      after(0.56, function () { if (!live()) return; var b = foeBox(G.rt.enemy); white = 0.18; kick(0.8, 1); freeze = 0.08; ring(b.cx, b.cy, 12, 520, 0.5, '#d6f4ff', 11); }, true);
     });
+    G.on('charge', function () {
+      if (!live()) return; shoutOut('GRAND CHARGE!', '#ffcf5a'); G.sfx('quake'); kick(0.6, 0.8); var l = lay();
+      (G.stats().heroes || []).forEach(function (h, i) { after(i * 0.07, function () { if (!live()) return; play('h' + h.slot); go(h.slot, h.slot === 2 || h.slot === 5 ? 'swoop' : 'run', 0.9); var p = heroPos(h.slot); dust(p.x, p.y, 6, -1); ring(p.x, p.y, 6, 240, 0.4, '#ffcf5a', 7, true); }, true); });
+      after(0.5, function () { if (!live()) return; var b = foeBox(G.rt.enemy); white = 0.14; kick(0.9, 1); ring(b.cx, l.ey, 12, 500, 0.55, '#fff0c0', 11, true); cracks.push({ x: b.cx, y: l.ey + 2, l: 0, m: 1.6, r: 110 }); for (var i = 0; i < 6; i++) slash(b.cx + rnd(-30, 30), b.cy + rnd(-30, 30), 2, '#ffe36a', i % 2 ? 1 : -1); hitFoe(14); }, true);
+    });
+    G.on('starfall', function () {
+      if (!live()) return; var b = foeBox(G.rt.enemy); shoutOut('STARFALL', '#fff08c'); dim = Math.max(dim, 0.4);
+      shots.push({ x0: b.cx - 170, y0: -70, x1: b.cx, y1: b.cy, l: 0, m: 0.45, c: '#fff6a0', k: 'orb', r: 18, el: 'radiant', big: true, boom: 1, n: 0, quiet: 1 });
+      after(0.46, function () { if (!live()) return; var b2 = foeBox(G.rt.enemy); white = 0.2; kick(0.8, 1); freeze = 0.07; burst(b2.cx, b2.cy, ['#ffffff', '#fff08c', '#8fe4ff'], 34, 400, { k: 'shard', r: 2.6, up: 60 }); ring(b2.cx, b2.cy, 10, 480, 0.5, '#fff08c', 12); G.sfx('boom'); hitFoe(12); }, true);
+    });
+    G.on('lightning', function () { if (!live()) return; var b = foeBox(G.rt.enemy); shoutOut('STORM CALLER', '#bfe8ff'); bolt(b.cx, b.cy, '#d6f4ff'); after(0.09, function () { if (live()) { var b2 = foeBox(G.rt.enemy); bolt(b2.cx + rnd(-24, 24), b2.cy + rnd(-20, 20), '#8fd3ff'); white = 0.14; } }, true); kick(0.6, 0.8); G.sfx('boom'); });
+    G.on('golden', function (g) { if (!live()) return; var l = lay(); shoutOut('GOLDEN ONE!', '#ffd64a'); num(l.ex, l.ey - 70, '+' + G.fmt(g), '#ffd64a', true); coins(l.ex, l.ey - 40, 26); G.sfx('rare'); G.buzz(40); });
+    G.on('shake', function (g) { if (!live()) return; var b = foeBox(G.rt.enemy); num(b.cx - 30, b.cy + 20, '+' + G.fmt(g), '#ffd64a'); coins(b.cx, b.cy, 3); });
+    G.on('echo', function () { if (!live()) return; var k = keepPos(); num(k.x, k.y - 112 * L.ps, 'Echo! Ready again', '#b9a8ff', true); ring(k.x, k.y - 40, 8, 240, 0.5, '#b9a8ff', 7); });
+    G.on('roar', function () { if (live()) shoutOut('DOUBLE ROAR!', '#ff9b6a'); });
     function bolt(x, y, c) { var n = 8, a = [[x + rnd(-40, 40), -10]]; for (var k = 1; k <= n; k++) a.push([x + (k < n ? rnd(-24, 24) : 0), -10 + (y + 10) * k / n]); shots.push({ k: 'bolt', pts: a, c: c, l: 0, m: 0.2, mute: 1, x1: x, y1: y }); impact(x, y, 'radiant', true); }
     G.on('finish', function () { if (live()) { var b = foeBox(G.rt.enemy); num(b.cx, b.cy - 56, 'Finished!', '#ff9b8a', true); slash(b.cx, b.cy, 2, '#ff6a5a'); slash(b.cx, b.cy, 2, '#ff6a5a', -1); } });
     G.on('unbroken', function () { if (live()) { var k = keepPos(); ring(k.x, k.y - 44, 14, 220, 0.6, '#ffe58a', 8); num(k.x, k.y - 124, '10 more seconds!', '#ffe58a', true); } });
@@ -338,7 +365,8 @@
         actor('h' + sl, id, p.x, p.y, dt);
       }
       function fam(j) {
-        var f = st.fams[j], gs = G.petStage(G.petLv(f.id)), id = G.ui.petArt(f.id), age = /_(\d)(e\d)?$/.exec(id), big = age ? age[1] - 1 : 0, p = famPos(j), d3 = R.def(id), c = ELC[D.famById[f.id].el] || '#ffe07a'; if (!d3) return;
+        /* each form has its own painting for the fight, and it is bigger than the last; those behind the first are a size down */
+        var f = st.fams[j], gs = G.petStage(G.petLv(f.id)), base = G.ui.petArt(f.id), small0 = (j || l.sm ? 'pg_' : 'pf_') + base, id = R.has(small0) ? small0 : base, big = G.petEvo(f.id), p = famPos(j), d3 = R.def(id), c = ELC[D.famById[f.id].el] || '#ffe07a'; if (!d3) return;
         if (gs > 3) glow(p.x, p.y - 18, 30 + gs * 5, c, 0.4); shadow(p.x, p.y + 1, (12 + big * 4) * l.ps, 0.28);
         /* an evolved pet carries its element about with it: a glow, and a mote for every evolution, circling */
         var ev = G.petEvo(f.id), mote = function (front) { for (var k = 0; k < ev; k++) { var a = time * 2.2 + j + k * Math.PI * 2 / ev; if ((Math.sin(a) > 0) !== front) continue; var mx = p.x + Math.cos(a) * 22 * l.ps, my = p.y - 17 * l.ps + Math.sin(a) * 7 * l.ps, z = Math.max(4, 5.5 * l.ps); ctx.fillStyle = '#2a1440'; ctx.fillRect(Math.round(mx - z / 2) - 1, Math.round(my - z / 2) - 1, Math.round(z) + 2, Math.round(z) + 2); ctx.fillStyle = c; ctx.fillRect(Math.round(mx - z / 2), Math.round(my - z / 2), Math.round(z), Math.round(z)); ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(mx - z / 4), Math.round(my - z / 4), Math.max(1, Math.round(z / 3)), Math.max(1, Math.round(z / 3))); } };
@@ -360,8 +388,10 @@
         if (foe.hurt > 0 && an === 'idle') an = 'hit'; if (rt.still > 0) { an = 'idle'; U = 0.2; }
         /* a wounded boss loses its temper */
         if (e.boss && hpv < 0.35 && born >= 1) { if (!foe.rage) { foe.rage = 1; ring(b.cx, b.cy, 20, 420, 0.5, '#ff5a4a', 10); kick(0.5, 0.6); num(b.cx, b.top + 26, 'Furious!', '#ff8a7a', true); G.sfx('furious'); } x += Math.sin(time * 46) * 1.6; if (Math.random() < 0.4) part({ x: b.left + rnd(0, b.w), y: b.y - rnd(0, b.h * 0.6), vy: rnd(-120, -50), m: 0.6, c: FXC.ember[1 + Math.floor(rnd(0, 3))], r: rnd(3, 7), k: 'fire' }); }
+        if (e.golden) { glow(b.cx, b.cy, b.w * 0.8, '#ffd23c', 0.75 + 0.2 * Math.sin(time * 6)); if (Math.random() < 0.5) part({ x: b.left + rnd(0, b.w), y: b.y - rnd(0, b.h), vy: rnd(-60, -20), m: 0.6, c: G.pick(['#ffffff', '#fff0a0', '#ffd23c']), r: rnd(3, 6), k: 'star' }); }
         if (foe.boss && born >= 1) glow(b.cx, b.cy, b.w * 0.72, foe.rage ? '#ff3a2a' : '#ff7a5c', (foe.rage ? 0.44 : 0.24) + 0.08 * Math.sin(time * (foe.rage ? 9 : 3)));
         R.draw(ctx, b.id, an, U, x, y, { white: foe.flash > 0 ? (PX ? 0.42 : 0.5) : 0, sx: sx, sy: sy, alpha: al });
+        if (e.golden && born >= 1) text(b.cx, Math.max(l.top + 40, b.top - 4), 'GOLDEN ONE', '#ffd64a', false, 1, 1);
         if (e.shield > 0) { circle(b.cx, b.cy, Math.max(b.w, b.h) * 0.56, '#8fd3ff', 5, 0.55 + 0.25 * Math.sin(time * 5)); glow(b.cx, b.cy, Math.max(b.w, b.h) * 0.6, '#5aa8ff', 0.2); }
         if (rt.still > 0) clock(b); if (e.rage) strikeFx(b, e);
       }
@@ -448,6 +478,7 @@
       if (rt.lastStand) { ctx.fillStyle = 'rgba(200,20,40,' + (0.08 + 0.05 * Math.sin(time * 7)) + ')'; ctx.fillRect(-20, -20, W + 40, H + 40); }
       /* gold flies home to the purse */
       var gp = pill(); for (i = orbs.length - 1; i >= 0; i--) { o = orbs[i]; o.l += real; v = o.l / o.m; if (v >= 1) { orbs.splice(i, 1); if (self.onGold) self.onGold(); continue; } var ev = v * v * (3 - 2 * v), gx = o.x0 + (gp[0] - o.x0) * ev + Math.sin(v * Math.PI) * o.bend, gy2 = o.y0 + (gp[1] - o.y0) * ev * ev; coin(gx, gy2, Math.abs(Math.cos(o.l * 16)) * 4.4, 4.4); if (!PX) glow(gx, gy2, 14, '#ffd23c', 0.5); }
+      drawShow(real);
       /* numbers */
       crewStep(real);
       for (i = nums.length - 1; i >= 0; i--) { o = nums[i]; o.l += real; v = o.l / (o.big ? 0.95 : 0.7); if (v >= 1) { nums.splice(i, 1); continue; } var pk = v < 0.1 ? 0.4 + v / 0.1 * 1.05 : v < 0.24 ? 1.45 - (v - 0.1) / 0.14 * 0.45 : 1, ny = o.y - 42 * (1 - Math.pow(1 - v, 2)), na2 = v > 0.7 ? 1 - (v - 0.7) / 0.3 : 1; if (o.k && v < 0.75) spikes(o.x, ny, (24 + o.t.length * 7) * pk * (1 - Math.max(0, v - 0.5)), 23 * pk, o.k === 'weak' ? '#e8921a' : '#e8402a', o.k === 'weak' ? '#ffb82e' : '#ff7a2e', na2); text(o.x, ny, o.t, o.c, o.big, pk, na2); }
@@ -477,9 +508,10 @@
           if (bb > 0.85) { var sl = out(v * 3); text(W * (0.2 + 0.3 * sl), mid - 17, banner.rank === 2 ? 'Lord of ' + banner.where.replace(/^The /, 'the ') : banner.where || 'Boss', '#ffd64a', false, 1, 1); text(W * (0.8 - 0.3 * sl), mid + 11, banner.name, '#ffffff', !(banner.name.length > 20), banner.name.length > 20 ? 1.15 : 0.98, 1); }
         }
       }
+      if (shout) { shout.t += real; v = shout.t / 1.25; if (v >= 1) shout = null; else { var sa = Math.min(1, v * 9) * Math.min(1, (1 - v) * 4), sy3 = l.top + 58; ctx.globalAlpha = sa * 0.72; ctx.fillStyle = '#14081e'; ctx.fillRect(-20, sy3 - 22, W + 40, 38); ctx.fillStyle = shout.c; ctx.fillRect(-20, sy3 - 22, W + 40, 2); ctx.fillRect(-20, sy3 + 14, W + 40, 2); ctx.globalAlpha = 1; text(W / 2 + 26 * (1 - out(v * 6)), sy3 + 4, shout.a, shout.c, true, 1.1, sa); } }
       if (title) { title.t += real; v = title.t / 2.4; if (v >= 1) title = null; else { var ta = Math.min(1, v * 5) * Math.min(1, (1 - v) * 4), r = 1 - out(v * 3.4); if (r > 0.01) { ctx.fillStyle = 'rgba(16,6,30,' + r + ')'; ctx.fillRect(-20, -20, W + 40, H + 40); } text(W / 2, mid - 30 + 8 * (1 - out(v * 4)), title.a, '#fff6d8', !(title.a.length > 22), title.a.length > 22 ? 1.2 : 1.1, ta); text(W / 2, mid + 2, title.b, '#ffd98a', false, 1, ta); } }
     }
-    self.clear = function () { grand = null; parts = []; nums = []; crewSum = 0; shots = []; slashes = []; rings = []; later = []; chunks = []; orbs = []; cracks = []; dying = null; cut = null; title = null; foe.id = null; foe.born = 1; slow = 0; for (var k in act) { act[k].go = null; act[k].mx = act[k].my = 0; } };
+    self.clear = function () { grand = null; parts = []; nums = []; crewSum = 0; shots = []; slashes = []; rings = []; later = []; chunks = []; orbs = []; cracks = []; dying = null; cut = null; title = null; foe.id = null; foe.born = 1; slow = 0; shout = null; herd = []; show = null; for (var k in act) { act[k].go = null; act[k].mx = act[k].my = 0; } };
     return self;
   };
 })();

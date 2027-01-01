@@ -15,11 +15,11 @@
       inv: [], eq: {}, nextId: 1, slotXp: {}, looks: [{}, {}, {}], look: 0, dry: 0, newGear: 0,
       fam: {}, team: [], eggs: [],
       heroes: {}, party: [null, null, null, null, null, null], chests: [], chestAt: 0,
-      skills: {}, keys: {}, powers: {}, arts: {}, offer: null,
+      skills: {}, keys: {}, keys2: {}, powers: {}, arts: {}, offer: null,
       codex: {}, cd: {}, petCd: {}, buffs: {},
       stats: { kills: 0, taps: 0, rewinds: 0, eggs: 0, play: 0, bossKills: 0, runTime: 0, runKills: 0, chests: 0, ults: 0, powers: 0, found: 0, broken: 0, relics: 0, petUse: 0, gold: 0, bought: 0, away: 0 },
       settings: { sfx: true, music: true, heroSfx: true, sfxVol: 0.8, musicVol: 0.7, vib: true, lowFx: false, sci: false, buyAmt: 1, awake: false, autoRetry: true, autoEquip: '', panel: true, focus: false, autoLevel: true, autoPower: true, autoRewindMin: 0 },
-      seen: { v4: 1, v5: 1 }
+      seen: { v4: 1, v5: 1, sky2: 1 }
     };
     G.runHooks('state', s);
     return s;
@@ -45,9 +45,16 @@
     (s.inv || []).forEach(function (it) { it.st.forEach(function (q) { var to = NOW[q[0]]; if (!to) return; var has = it.st.map(function (x) { return x[0]; }); q[0] = to.filter(function (k) { return has.indexOf(k) < 0; })[0] || to[0]; }); });
     if (s.train) { delete s.train.vitality; delete s.train.guard; } return s;
   }
+  /* the constellations were redrawn: every point already spent comes back, once. It happens after the time spent away has
+     been paid out with the old skills still lit, so the update does not cost anyone a night's gold */
+  G.skyRefund = function () {
+    var s = G.S; if (!s || !s.skyDue) return 0;
+    var n = Object.keys(s.keys || {}).length, k; for (k in s.skills) n += s.skills[k] || 0;
+    s.skills = {}; s.keys = {}; s.keys2 = {}; s.cur.sp = (s.cur.sp || 0) + n; delete s.skyDue; s.seen.sky2 = 1; if (n) s.skyBack = n; G.dirty(); return n;
+  };
   G.upgradeState = function (loaded) {
     if (!loaded.v || loaded.v < 3) return plain(convert(loaded));
-    var was = loaded.v, before4 = !(loaded.seen && loaded.seen.v4), before5 = !(loaded.seen && loaded.seen.v5); if (was < 4) before(loaded); var s = fill(loaded, G.newState());
+    var was = loaded.v, before4 = !(loaded.seen && loaded.seen.v4), before5 = !(loaded.seen && loaded.seen.v5), oldSky = !(loaded.seen && loaded.seen.sky2); if (was < 4) before(loaded); var s = fill(loaded, G.newState()); if (oldSky) { if (Object.keys(s.skills || {}).length || Object.keys(s.keys || {}).length) { s.skyDue = 1; delete s.seen.sky2; } else s.seen.sky2 = 1; }
     s.v = G.SAVE_VERSION; if (before4) delete s.seen.v4; if (before5) delete s.seen.v5; /* it has not met version 4 yet */
     return G.dungeon.rebalance(plain(s));
   };

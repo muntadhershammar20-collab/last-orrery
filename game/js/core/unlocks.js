@@ -17,6 +17,7 @@
     { id: 'rewind', when: at(50), icon: 'rewind', name: 'Rewind', text: 'When a boss will not fall, start the climb again and be paid in relics. Relics buy artifacts, and artifacts make every later climb go further. Your powers stay.', go: ['sky', 'rewind'], hint: 'Time itself loosens', d: 50 },
     { id: 'dungeon', when: at(56), icon: 'dungeon', name: 'The Dungeon', text: 'Thirty floors below the village, each with its own boss. Go in alone, with one sword and good boots. What you find is lost when you fall, but the Marks you collect make you stronger for good.', go: ['village', 'dungeon'], hint: 'The old gate has begun to hum', d: 56 },
     { id: 'worlds', when: at(51), quiet: true },
+    { id: 'shop', when: at(66), icon: 'gift', name: 'The Shop', text: 'A merchant has drawn up in the village. Nine things are on the boards, paid for in gold, and all of them change every eight hours: eggs, equipment, ore, chests and stranger things.', go: ['village', 'shop'], hint: 'A wagon is on the road', d: 66 },
     { id: 'guild', when: at(80), icon: 'guild', name: 'The Guild', text: 'Send mercenaries on missions for 2 to 24 hours. They bring back gold, chests, hero stars and food for your pets.', go: ['village', 'guild'], hint: 'Swords for hire', d: 80 },
     { id: 'market', when: at(105), icon: 'shop', name: 'The Town', text: 'Build a town with gold. Buildings are never lost, and each one makes you stronger.', go: ['village', 'market'], hint: 'Builders are looking for work', d: 105 }
   ];

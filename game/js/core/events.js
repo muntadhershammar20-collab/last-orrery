@@ -40,7 +40,7 @@
   /* time away: an event whose time ran out while you were gone is over, and never counts for hours it did not run.
      One that still has time left is still there when you come back, and so is everything you can tap in it. */
   E.leave = function () { if (x().id && !(x().end > G.now())) E.end(true); };
-  G.hook('mods', function (add) { var e = !G.bare && x() && E.now(); if (e) for (var k in e.mods) add(k, e.mods[k], 'event'); });
+  G.hook('mods', function (add) { var e = x() && E.now(); if (e) for (var k in e.mods) add(k, e.mods[k], 'event'); });
   /* one falling coin of the treasure rain */
   E.coin = function () { if (!E.on('treasure')) return null; G.S.tally.coins++; return G.grant('gold', G.huntHour() / 3600 * 45, { plain: true }); };
   /* one of the balloons of a windy day, caught */

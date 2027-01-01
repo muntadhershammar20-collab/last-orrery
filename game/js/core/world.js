@@ -26,10 +26,10 @@
   G.on('depth', function () { G.lawCheck(); });
 
   /* ---------- a boss you fail to beat stays wounded ---------- */
-  G.SCAR = 0.12; G.SCAR_MAX = 4;
+  G.SCAR = 0.07; G.SCAR_MAX = 3;
   G.scarOf = function (d) { var c = G.S.scars; return c && c.d === d ? c.n : 0; };
   G.addScar = function (d) { var c = G.S.scars; if (c.d !== d) { c.d = d; c.n = 0; } if (c.n < G.SCAR_MAX) c.n++; };
-  G.bossWeaken = function (d) { var k = Math.pow(1 - G.SCAR, G.scarOf(d)), s = G.S; if (s.guild && s.guild.scout > 0 && d > s.bossCleared) k *= 1 - Math.min(0.5, s.guild.scout); return k; };
+  G.bossWeaken = function (d) { var k = Math.pow(1 - G.SCAR, G.scarOf(d)), s = G.S; if (s.guild && s.guild.scout > 0 && d > s.bossCleared) k *= 1 - Math.min(0.25, s.guild.scout); return k; };
   /* after a Rewind you race through land you already know */
   G.momentumTo = function () { return G.perk('climb') ? Math.floor(G.S.best * 0.7) : 0; };
   G.wavesAt = function (d) { return d < G.momentumTo() ? 1 : G.WAVES; };
@@ -65,7 +65,7 @@
   function pushChest(d, tier) { var s = G.S; s.chests.push({ t: tier === undefined ? tierFor(d) : tier, d: d }); if (s.chests.length > D.CHEST_MAX) G.openChest(0, true); }
   /* Bosses near your record leave chests. The first win at a new depth always does. Otherwise a chest takes an hour
      and a half to form, and eight can wait, so rushing through Rewinds brings no more of them than playing at your own pace. */
-  G.CHEST_TIME = 5400; G.CHEST_WAIT = 8;
+  G.CHEST_TIME = 5400; G.CHEST_WAIT = 8; G.pushChest = pushChest;
   G.hook('state', function (s) { s.chestT = 0; });
   /* how long until the next chest has formed (it then waits at a boss near the record) */
   G.nextChest = function () { return Math.max(0, (G.CHEST_TIME - (G.S.chestT || 0)) / (G.S.stats.chests < 8 ? 2.2 : 1)); };

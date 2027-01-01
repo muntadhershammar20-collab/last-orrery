@@ -18,7 +18,7 @@
   function isOpen(p) { return G.open(p.unlock); }
   function badgeOf(p) { try { return isOpen(p) && p.badge ? +p.badge() || 0 : 0; } catch (e) { return 0; } }
   /* where each place stands on the painted hillside: the middle of its foot, in stage units */
-  var SPOT = { harbor: [352, 148], guild: [150, 284], mine: [145, 512], market: [335, 640], farm: [150, 905], academy: [345, 1040], dungeon: [155, 1236] }, live = null, TALL = 1469, at = null; /* at: where the map was left */
+  var SPOT = { harbor: [352, 148], guild: [150, 284], mine: [145, 512], market: [335, 640], farm: [150, 905], academy: [345, 1040], dungeon: [155, 1236], shop: [348, 376] }, live = null, TALL = 1469, at = null; /* at: where the map was left */
 
   function showMap() {
     if (open && open.leave) open.leave(); open = null; openId = null; tags = []; root.classList.remove('place-full'); document.documentElement.removeAttribute('data-place');
@@ -38,7 +38,7 @@
       var x = bg.getContext('2d'); x.imageSmoothingEnabled = !R.pixel; if (!R.pixel) x.scale(k, k); pl = R.map(x, 'village', W, H); if (pl.wait) { pl = null; setTimeout(place, 60); return; }
       var size = Math.round((R.pixel ? 170 : 206 * pl.k) * px);
       els.forEach(function (e) { var s = SPOT[e.p.id] || [250, 380], cx = (pl.x + s[0] * pl.k) * px, by = (pl.y + s[1] * pl.k) * px; if (sized !== size) { U.clear(e.pic); e.pic.appendChild(U.pic('town_' + e.p.id, size)); } e.el.style.left = Math.round(G.clamp(cx, size * 0.44, W * px - size * 0.44)) + 'px'; e.el.style.top = Math.round(by) + 'px'; }); sized = size;
-      if (at === null) { var newest = null; ['farm', 'harbor', 'academy', 'mine', 'dungeon', 'guild', 'market'].forEach(function (id) { if (SPOT[id] && byId[id] && isOpen(byId[id])) newest = id; }); at = newest ? (pl.y + SPOT[newest][1] * pl.k) * px - r.height * 0.62 : 0; }
+      if (at === null) { var newest = null; ['farm', 'harbor', 'academy', 'mine', 'dungeon', 'shop', 'guild', 'market'].forEach(function (id) { if (SPOT[id] && byId[id] && isOpen(byId[id])) newest = id; }); at = newest ? (pl.y + SPOT[newest][1] * pl.k) * px - r.height * 0.62 : 0; }
       map.scrollTop = at;
       live = { t: 0, next: 0, gy: 243, k: k, pl: pl, c: fx, W: W, H: H };
     }

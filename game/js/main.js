@@ -233,7 +233,7 @@
     G.on('heroMilestone', function (d) { if (G.quiet || G.silent) return; U.inTurn(D.heroById[d.id].name + ' level ' + d.m.at + ': ' + (d.m.teach || !d.m.stat ? '+15% Power Strength' : G.statText(d.m.stat, G.msValue(d.id, d.m))), 'people'); });
     G.on('evoReady', function (id) { if (G.silent) return; U.toast(D.heroById[id].name + ' can evolve now', 'seal'); });
     G.on('heroStar', function (id) { if (G.silent) return; U.toast(D.heroById[id].name + ' earned a star', 'seal'); });
-    G.on('petForm', function (d) { if (G.silent) return; var f = D.famById[d.id], st = D.petStages[d.stage]; queue.push({ title: 'It has grown', icon: 'paw', art: U.petArt(d.id, d.stage), name: st[1] + ' ' + G.petName(d.id), text: 'Its bonus is 15% stronger, and it hits harder.', label: 'Look', go: function () { goTo(['pets']); setTimeout(function () { U.petSheet(d.id); }, 80); } }); setTimeout(nextUnlock, 700); });
+    G.on('petForm', function (d) { if (G.silent) return; var f = D.famById[d.id], st = D.petStages[d.stage]; queue.push({ title: 'It has grown', icon: 'paw', art: U.petArt(d.id), name: G.petName(d.id) + ': ' + st[1], text: 'Its bonus is 15% stronger, and it hits harder.', label: 'Look', go: function () { goTo(['pets']); setTimeout(function () { U.petSheet(d.id); }, 80); } }); setTimeout(nextUnlock, 700); });
     G.on('petEvoReady', function (d) { if (!G.silent) U.inTurn(G.petName(d.id) + ' is ready to evolve. Look in Pets', 'paw'); });
     G.on('egg', function () { if (!G.silent) { U.toast('An egg! Look in Pets', 'egg'); G.sfx('loot'); } });
     G.on('gear', function (it) { if (G.silent) return; if (it.rar >= 2) G.buzz(60); });
@@ -247,8 +247,6 @@
       if (now - lastLevelToast > 4000) { lastLevelToast = now; U.toast('Level ' + d.level + (G.open('academy') ? ': a skill point and a study point to spend' : G.open('skills') ? ': a skill point to spend' : ''), U.hasIcon('level') ? 'level' : 'star'); }
     });
     G.on('milestone', function (d) { if (G.silent || currentId !== 'hunt') return; var t = D.training.filter(function (x) { return x.id === d.id; })[0]; if (d.id === 'strike' ? d.lv < 200 || d.lv % 100 === 0 : d.lv % 100 === 0) U.inTurn(t.name + ' level ' + d.lv + ': ' + (d.id !== 'strike' ? 'an extra step' : d.lv % 100 === 0 ? 'three times as strong' : 'doubled'), t.icon); });
-    G.on('gated', function (d) { if (hunt()) U.toast('Depth ' + d + ' is too strong without powers. Upgrade, and you move on by yourself.', 'map'); });
-    G.on('fellBack', function (d) { if (!G.silent) setTimeout(function () { U.toast('Moved back to depth ' + d + ', where your team wins without powers.', 'map'); }, 700); });
     G.on('rewind', function (gain) { U.toast('Time turns back. +' + G.fmt(gain) + (gain === 1 ? ' relic' : ' relics'), 'relic'); G.sfx('rewind'); });
   }
 
@@ -335,6 +333,19 @@
     U.sheet({ title: 'Version 6', cls: 'unlock', body: h('div', {}, got.length ? h('p', { class: 'note', text: 'The old currencies are gone. This is what yours became:' }) : null, got.length ? h('div', { class: 'pays' }, got.map(function (g) { return badge(g[0], g[1]); })) : null, l.map(function (x) { return h('div', { class: 'row' }, U.icon(U.hasIcon(x[0]) ? x[0] : 'star', 38), h('span', { class: 'grow' }, h('b', { text: x[1] }), h('small', { class: 'block', text: x[2] }))); }), h('p', { class: 'note center', text: 'Your record of ' + s.best + ', your heroes, pets, equipment and fish came along.' })), actions: [G.open('dungeon') ? { label: 'To the Dungeon', cls: 'gold', fn: function () { app.goTo(['village', 'dungeon']); } } : pts ? { label: 'To the Academy', cls: 'gold', fn: function () { app.goTo(['village', 'academy']); } } : null, { label: 'Fight on', cls: G.open('dungeon') || pts ? '' : 'gold' }].filter(Boolean) });
   }
 
+  /* this update, said once: what came back, what is new and where to find it */
+  function skyNews() {
+    var s = G.S, n = s.skyBack || 0, first = !s.seen.v615; delete s.skyBack; s.seen.v615 = 1;
+    if (!n && (!first || s.best < 6)) return;
+    function row(icon, title, text) { return h('div', { class: 'card gotrow newsrow' }, U.icon(icon, 34), h('div', { class: 'grow' }, h('b', { text: title }), h('small', { class: 'block', text: text }))); }
+    U.sheet({ title: 'What is new', cls: 'unlock', body: h('div', {},
+      n ? row('star', n + ' skill points returned', 'Spend them again. Each constellation now has a second page, the Deep Sky.') : null,
+      row('paw', 'Pets', 'New looks and grand evolutions. Tap a pet to see every form and a demo of its move.'),
+      row('gift', 'The Shop', G.open('shop') ? 'In the Village. Nine things, all new every eight hours.' : 'Opens in the Village at depth ' + D.unlockById.shop.d + '.'),
+      row('st_boss', 'Balance', 'Powers no longer carry you past what you can hold, and chest gold is much smaller.')),
+      actions: n ? [{ label: 'Later' }, { label: 'Open Skills', cls: 'gold', fn: function () { setTimeout(function () { app.show('skills'); }, 30); } }] : [{ label: 'Good', cls: 'gold' }] });
+  }
+  app.skyNews = skyNews;
   app.whatsNew = whatsNew;
   function boot() {
     var r = loadSave();
@@ -356,6 +367,7 @@
       G.S.lastSeen = Date.now();
       if (sum && sum.away > 60) welcome(sum);
       whatsNew(old);
+      G.skyRefund(); skyNews();
       if (r.slot > 0) U.toast('Loaded your backup save', 'save');
       app.save();
     }
@@ -369,7 +381,7 @@
   function prepare() {
     var st = null, sp = document.getElementById('splash'), bar = sp && sp.querySelector('u'); try { st = loadSave().state; } catch (e) { st = null; }
     var d = st ? st.depth : 1, rg = G.region(d), ids = [st && st.cloak && G.run.has('keeper_' + st.cloak) ? 'keeper_' + st.cloak : 'keeper'];
-    if (st) { (st.party || []).forEach(function (id) { if (id) { ids.push('hero_' + id); if (G.run.pixel) ids.push('cut_' + id); } }); (st.team || []).forEach(function (id) { var o = (st.fam || {})[id], g = o ? G.petStage(o.lv) : 0, a = 'fam_' + id + (g >= 3 ? '_3' : g >= 1 ? '_2' : ''); ids.push(G.run.has(a) ? a : 'fam_' + id); }); }
+    if (st) { (st.party || []).forEach(function (id) { if (id) { ids.push('hero_' + id); if (G.run.pixel) ids.push('cut_' + id); } }); (st.team || []).forEach(function (id) { var o = (st.fam || {})[id], e = o && o.ev || 0, a = 'fam_' + id + (e ? '_' + (e + 1) : ''); ids.push(G.run.has('pf_' + a) ? 'pf_' + a : a); }); }
     rg.mobs.forEach(function (m) { ids.push(m.id); }); if (d % 10 === 0) ids.push(rg.boss.id);
     ids.forEach(G.run.preload);
     G.run.warm(3200, function (f) { if (bar) bar.style.width = Math.round(f * 100) + '%'; }, function () { boot(); if (sp) { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 380); } });

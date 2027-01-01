@@ -9,7 +9,9 @@
   G.rollRarity = function (lvl, luck) {
     var w = D.rarities.map(function (r, i) { var x = r.weight * (i >= 2 ? 1 + (luck || 0) : 1); if (i === 0) x *= lvl > 300 ? 0 : lvl > 120 ? 0.4 : 1; if (i === 1 && lvl > 450) x *= 0.4; if (i === 5 && lvl < 150) x = 0; if (i === 4 && lvl < 40) x = 0; return x; });
     if (lvl >= 150 && Math.random() < D.OBLIVION_ODDS) return 9; /* the one thing the Dungeon does not keep to itself: 1 in 50,000 */
-    var r = G.weighted(w); return G.has('treasure') ? Math.max(r, G.weighted(w)) : r;
+    var r = G.weighted(w); if (G.has('treasure')) r = Math.max(r, G.weighted(w));
+    var up = G.stats().heirloom; if (up > 0 && Math.random() < up) r = Math.max(r, Math.min(lvl < 40 ? 3 : lvl < 150 ? 4 : 5, r + 1));
+    return r;
   };
   G.makeItem = function (o) {
     var s = G.S, slot = o.slot || G.pick(D.slots), rar = o.rar, info = D.slotInfo[slot], R = D.rarities[rar], sets = s ? G.unlockedSets() : D.sets;
