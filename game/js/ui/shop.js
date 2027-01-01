@@ -1,4 +1,4 @@
-/* The Last Orrery - the Shop: nine things on a merchant's boards. Tap one to look it over, then buy it or leave it. */
+/* The Last Orrery - the Shop: nine things on its shelves. Tap one to look it over, then buy it or leave it. */
 (function () {
   'use strict';
   var G = globalThis.G, D = G.data, U = G.ui, h = U.h, S = G.shop;
@@ -49,7 +49,7 @@
     body.appendChild(h('p', { class: 'note center' + (why || short ? ' warn' : ''), text: why || (short ? 'You have ' + G.fmt(gold) + ' gold. ' + G.fmt(o.price - gold) + ' more to go.' : 'You have ' + G.fmt(gold) + ' gold.') }));
     var qm = S.quartermaster() && !o.sold;
     if (qm && (short || o.save)) body.appendChild(h('p', { class: 'note center', text: o.save ? 'Your Quartermaster is keeping gold back for this.' : 'Your Quartermaster spends gold as it comes in. Save up for this and that much is kept back.' }));
-    U.sheet({ title: 'On the boards', body: body, actions: [{ label: 'Leave it' }, qm && (short || o.save) ? { label: o.save ? 'Stop saving' : 'Save up for it', fn: function () { var i = G.S.shop.list.indexOf(o); if (i >= 0) { var on = S.save(i); U.toast(on ? 'Saving up for it' : 'No longer saving', 'coin'); if (redraw) redraw(); } } } : null, { label: 'Buy', cls: 'gold', disabled: !!why || short, fn: function () { buy(o); } }] });
+    U.sheet({ title: 'On the shelf', body: body, actions: [{ label: 'Leave it' }, qm && (short || o.save) ? { label: o.save ? 'Stop saving' : 'Save up for it', fn: function () { var i = G.S.shop.list.indexOf(o); if (i >= 0) { var on = S.save(i); U.toast(on ? 'Saving up for it' : 'No longer saving', 'coin'); if (redraw) redraw(); } } } : null, { label: 'Buy', cls: 'gold', disabled: !!why || short, fn: function () { buy(o); } }] });
   }
   function buy(o) {
     var i = G.S.shop.list.indexOf(o); if (i < 0) { U.toast('The goods have changed', 'clock'); return; }
