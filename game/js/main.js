@@ -247,6 +247,8 @@
       if (now - lastLevelToast > 4000) { lastLevelToast = now; U.toast('Level ' + d.level + (G.open('academy') ? ': a skill point and a study point to spend' : G.open('skills') ? ': a skill point to spend' : ''), U.hasIcon('level') ? 'level' : 'star'); }
     });
     G.on('milestone', function (d) { if (G.silent || currentId !== 'hunt') return; var t = D.training.filter(function (x) { return x.id === d.id; })[0]; if (d.id === 'strike' ? d.lv < 200 || d.lv % 100 === 0 : d.lv % 100 === 0) U.inTurn(t.name + ' level ' + d.lv + ': ' + (d.id !== 'strike' ? 'an extra step' : d.lv % 100 === 0 ? 'three times as strong' : 'doubled'), t.icon); });
+    G.on('gated', function (d) { if (hunt()) U.toast('Depth ' + d + ' is too strong without powers. Upgrade, and you move on by yourself.', 'map'); });
+    G.on('fellBack', function (d) { if (!G.silent) setTimeout(function () { U.toast('Moved back to depth ' + d + ', where your team wins without powers.', 'map'); }, 700); });
     G.on('rewind', function (gain) { U.toast('Time turns back. +' + G.fmt(gain) + (gain === 1 ? ' relic' : ' relics'), 'relic'); G.sfx('rewind'); });
   }
 

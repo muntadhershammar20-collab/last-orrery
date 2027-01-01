@@ -40,7 +40,7 @@
     var out = { flags: flags, src: src, x: x, sum: sum, mul: mul }, all = mul('all');
     if (flags.set_stone) all *= 1.4;
     if (flags.set_dream) all *= 1.5;
-    if (s.buffs.aurora > 0) all *= 2;
+    if (s.buffs.aurora > 0 && !G.bare) all *= 2;
     out.all = all;
     out.critc = G.clamp(0.05 + sum('critc'), 0, 0.8);
     out.critd = 2 * mul('critd') * (flags.set_dawn ? 2 : 1) * (G.has('glass') ? 2 : 1);
@@ -88,6 +88,8 @@
     return out;
   }
   G.stats = function () { if (!cache) cache = compute(); return cache; };
+  /* work something out with only what stays: nothing that runs out counts (no power, no pet's gift, nothing in the sky) */
+  G.asBare = function (fn) { var was = cache; G.bare = true; cache = null; try { return fn(); } finally { G.bare = false; cache = was; } };
   /* the true result of a purchase before it is made: change the save, work everything out, put it back.
      apply() makes the change and returns a function that undoes it */
   G.whatIf = function (apply) { var now = G.stats(), v = G.statVer, undo = apply(), then = compute(); undo(); cache = now; G.statVer = v; return { now: now, then: then }; };

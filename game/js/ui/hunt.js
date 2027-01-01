@@ -107,9 +107,9 @@
     /* one line above the fight */
     el.depth = h('button', { class: 'depth', type: 'button', 'aria-label': 'World map', onclick: travelSheet }, U.icon('map', 20), el.depthN = h('b')); el.pips = h('div', { class: 'pips' }); for (var i = 0; i < G.WAVES; i++) el.pips.appendChild(h('i'));
     el.name = h('span', { class: 'foe-name' }); el.hp = h('div', { class: 'bar hp' }, el.hpLag = h('i', { class: 'lag' }), el.hpFill = h('i'), el.shield = h('i', { class: 'sh' }), h('span', { class: 'hpline' }, el.name, el.hpText = h('em')));
-    el.timer = h('div', { class: 'bar timer' }, el.timerFill = h('i')); el.timerText = h('b', { class: 'clock' }); el.traits = h('div', { class: 'traits' });
+    el.timer = h('div', { class: 'bar timer' }, el.timerFill = h('i')); el.timerText = h('b', { class: 'clock' }); el.traits = h('div', { class: 'traits' }); el.dps = h('div', { class: 'dps' }, h('small', { text: 'DPS' }), el.dpsN = h('b'));
     U.clear(U.topMid); U.topMid.appendChild(h('div', { class: 'tdepth' }, el.depth, el.pips));
-    el.hud = h('div', { class: 'hud' }, h('div', { class: 'foe' }, el.hp, el.timer, el.timerText), el.strike = h('div', { class: 'strikebar' }, el.strikeT = h('b'), h('span', {}, el.strikeF = h('i')), h('small', { text: 'Tap to break it' })), el.traits); el.root.appendChild(el.hud);
+    el.hud = h('div', { class: 'hud' }, h('div', { class: 'foe' }, el.hp, el.timer, el.timerText), el.dps, el.strike = h('div', { class: 'strikebar' }, el.strikeT = h('b'), h('span', {}, el.strikeF = h('i')), h('small', { text: 'Tap to break it' })), el.traits); el.root.appendChild(el.hud);
     el.combo = h('div', { class: 'combo' }, el.comboN = h('b'), el.comboP = h('small')); el.root.appendChild(el.combo);
     /* the edges: what waits for you on the left, the battle view on the right */
     el.chestN = h('b'); el.chest = h('button', { class: 'side chest-btn', type: 'button', 'aria-label': 'Chests', onclick: function () { U.chestSheet(); } }, U.pic('chest_wood', 40), el.chestN);
@@ -161,6 +161,7 @@
   /* cheap things that change every frame */
   function bars() {
     var rt = G.rt, e = rt.enemy; if (e !== lastEnemy) { lastEnemy = e; if (e) enemyChanged(e); }
+    var q = Math.floor(rt.clock * 4); if (el.dpsQ !== q) { el.dpsQ = q; var dps = G.liveDps(); U.set(el.dpsN, G.fmt(dps)); U.toggle(el.dps, 'on', G.S.stats.taps > 0 || dps > 0); }
     var w = (e ? G.clamp(e.hp / e.max, 0, 1) * 100 : 0).toFixed(1) + '%'; if (el.w !== w) { el.w = w; el.hpFill.style.width = w; el.hpLag.style.width = w; } el.shield.style.width = (e && e.shieldMax ? e.shield / e.shieldMax * 100 : 0) + '%'; U.set(el.hpText, e ? G.fmt(Math.ceil(e.hp + e.shield)) : '');
     var boss = e && e.boss; if (boss) { el.timerFill.style.width = G.clamp(rt.boss / (rt.bossMax || G.BOSS_TIME), 0, 1) * 100 + '%'; U.set(el.timerText, Math.ceil(rt.boss) + 's'); U.toggle(el.timer, 'hurry', rt.boss < 8); }
     var rg = e && e.rage, st0 = !rg ? '' : rg.on > 0 ? 'on' : rg.stun > 0 ? 'open' : ''; if (el.strikeS !== st0) { el.strikeS = st0; el.strike.className = 'strikebar ' + st0; if (st0) { U.set(el.strikeT, st0 === 'on' ? D.majorById[e.major].strike : 'Stunned: double damage'); } } if (st0) el.strikeF.style.width = (st0 === 'on' ? G.clamp(rg.need / rg.max, 0, 1) : rg.stun / D.strike.stun) * 100 + '%'; if (st0 === 'on') el.strike.style.setProperty('--t', G.clamp(rg.on / D.strike.gather, 0, 1).toFixed(2)); U.toggle(el.root, 'intro', !!(e && e.intro > 0));
@@ -191,7 +192,7 @@
     if (slowT % 8 === 0) U.toggle(el.youDot, 'on', !Object.keys(s.plv).length && s.best >= 8 && D.powers.some(function (p) { return G.powerReady(p.id); }));
     if (live) { if (live.el && !live.el.isConnected) live = null; else live.live(); }
     slowT++; var qm = G.perk('autoLevel'); el.foot.style.display = s.best >= 12 ? '' : 'none'; el.qm.style.display = qm ? '' : 'none'; if (qm) U.toggle(el.qmS, 'on', s.settings.autoLevel !== false);
-    var hint = ''; if (s.stats.taps < 8) hint = 'Tap the creature to strike'; else if (s.best < 4 && s.train.strike < 3 && s.cur.gold >= 7) hint = 'Spend your gold on Tap Damage'; else if (G.knows('weak') && !s.seen.weak && s.stats.taps < 600) hint = 'Tap the golden ring'; else if (heroOpen && !Object.keys(s.heroes).length && s.cur.gold >= G.heroCost('bram', 0)) hint = 'Hire your first hero: tap Heroes'; else if (nc && !s.stats.chests) hint = 'The boss left a chest. Tap it to open'; else if (!s.push && !s.parked && s.stats.rewinds < 3 && G.open('rewind') && G.canRewind()) hint = 'Stuck? Rewind for ' + G.fmt(G.relicGain()) + ' relics, in the Orrery'; else if (!s.push && !s.parked && s.best < 40) hint = 'Too strong for now. Level up, then try again';
+    var hint = ''; if (s.stats.taps < 8) hint = 'Tap the creature to strike'; else if (s.push && G.rt.gated === s.depth + 1) hint = 'Depth ' + G.rt.gated + ' is too strong for now. Upgrade to move on'; else if (s.best < 4 && s.train.strike < 3 && s.cur.gold >= 7) hint = 'Spend your gold on Tap Damage'; else if (G.knows('weak') && !s.seen.weak && s.stats.taps < 600) hint = 'Tap the golden ring'; else if (heroOpen && !Object.keys(s.heroes).length && s.cur.gold >= G.heroCost('bram', 0)) hint = 'Hire your first hero: tap Heroes'; else if (nc && !s.stats.chests) hint = 'The boss left a chest. Tap it to open'; else if (!s.push && !s.parked && s.stats.rewinds < 3 && G.open('rewind') && G.canRewind()) hint = 'Stuck? Rewind for ' + G.fmt(G.relicGain()) + ' relics, in the Orrery'; else if (!s.push && !s.parked && s.best < 40) hint = 'Too strong for now. Level up, then try again';
     U.set(el.hint, hint); U.toggle(el.hint, 'on', !!hint); U.toggle(el.hint, 'up', !s.push);
   }
   U.screens.hunt = {

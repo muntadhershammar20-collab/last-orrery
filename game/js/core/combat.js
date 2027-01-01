@@ -64,25 +64,42 @@
 
   /* ---------- the live fight ---------- */
   G.rt = null;
-  G.resetCombat = function () { G.rt = { enemy: null, held: [], spawn: 0.3, wall: 0, auto: 0, fam: [], hero: [], ult: [0, 0, 0, 0, 0, 0], atk: 0, combo: 0, comboT: 0, boss: 0, still: 0, weak: null, weakIn: 1, second: false, tapTimes: [], strikes: 0, failWait: 0, clock: 0, storm: 0, warcry: 0, aegis: 0, rally: 0, petBuff: {}, shock: 0 }; };
+  G.resetCombat = function () { G.rt = { enemy: null, held: [], spawn: 0.3, wall: 0, auto: 0, fam: [], hero: [], ult: [0, 0, 0, 0, 0, 0], atk: 0, combo: 0, comboT: 0, boss: 0, still: 0, weak: null, weakIn: 1, second: false, tapTimes: [], strikes: 0, failWait: 0, clock: 0, storm: 0, warcry: 0, aegis: 0, rally: 0, petBuff: {}, shock: 0, helped: false, mTap: { at: [], sum: [] } }; };
   function spawn() {
-    var s = G.S, rt = G.rt, st = G.stats();
+    var s = G.S, rt = G.rt, st = G.stats(); if (!s.seen.hold) { s.seen.hold = 1; G.fallBack(); }
     /* a save from before: it was sent one depth back by the boss, so it returns to the boss's depth */
     if (!s.push && !s.parked && G.isBoss(s.runBest) && s.depth === s.runBest - 1) { s.depth = s.runBest; s.wave = 0; G.emit('depth', s.depth); }
     var e = G.makeEnemy(s.depth, s.wave, G.holding());
     if (rt.shock) { e.hp *= Math.max(0.1, 1 - G.shockTake(e.boss)); rt.shock = 0; }
     rt.enemy = e; rt.atk = 0; rt.wall = 0; rt.weak = null; rt.weakIn = 0.5 + Math.random() * 1.2; rt.boss = rt.bossMax = e.boss ? st.bossTime * D.bossRank[e.rank].time : 0; rt.second = false; if (e.major) G.bosses.start(e); G.emit('spawn', e);
   }
+  /* The damage counter. What your team deals by itself is worked out from what it has at this very moment, powers included, so the number
+     does not jump about when enemies fall at once. Ordinary enemies' traits are left out for the same reason; a boss is counted as it is.
+     Your own taps are what you really dealt over the last five seconds. */
+  var SLOTS = 20;
+  function meter(m, t, dmg) { var q = Math.floor(t * 4), i = q % SLOTS; if (m.at[i] !== q) { m.at[i] = q; m.sum[i] = 0; } m.sum[i] += dmg; }
+  function rate(m, t) { var q = Math.floor(t * 4), sum = 0; for (var i = 0; i < SLOTS; i++) if (m.at[i] > q - SLOTS) sum += m.sum[i]; return sum / Math.max(1, Math.min(t, t - (q - SLOTS + 1) / 4)); }
+  G.liveDps = function () {
+    var rt = G.rt, st = G.stats(), e = rt.enemy && rt.enemy.boss ? rt.enemy : null, boss = e ? st.boss : 1, open = e ? G.bosses.open(e) : 1, armor = e && has(e, 'armored') ? 0.67 : 1, haste = rt.petBuff.haste > 0 ? rt.petBuff.hasteK || 1.5 : 1;
+    var all = (rt.lastStand ? 1 + st.last : 1) * (rt.packT > 0 ? 1 + st.pack : 1) * (rt.still > 0 ? G.powK('still') : 1) * (rt.petBuff.crystal > 0 ? 1.33 : 1) * (e && has(e, 'frenzied') ? G.restless(e.t) : 1);
+    var team = st.heroDps * (e ? G.heroVs(e, st) : 1) * G.heroNow() * haste * (e && has(e, 'venomous') ? 0.8 : 1), pets = st.petDps * boss * open * armor * haste;
+    var heavy = G.knows('heavy') ? (st.heavyEvery - 1 + st.heavy) / st.heavyEvery : 1, breaker = G.knows('breaker') ? 0.99 + G.powK('breaker') : 1, autos = rt.storm > 0 ? 12 * Math.sqrt(st.power) : st.autos;
+    var one = (st.strike * st.critAvg * heavy * breaker + st.edge * G.heroNow()) * (rt.storm > 0 ? G.powK('storm') : 1) * blows(st), own = one * autos * boss * open;
+    /* with the hunting bow, a critical strike sends every companion in at once, which makes them strike more often */
+    if (st.flags.fxHunter && st.fams.length) { var cr = st.critc * (autos + rt.tapTimes.filter(function (t) { return rt.clock - t < 1; }).length), go = cr / (1 + 0.5 * cr), every = st.fams[0].interval / haste; if (go > 0) pets *= go * every / (1 - Math.exp(-go * every)); }
+    return (team + pets + own) * all + rate(rt.mTap, rt.clock);
+  };
   /* take health off the enemy, through its shield first. f: how well this kind of hit breaks shields */
-  G.wound = function (dmg, f) {
+  G.wound = function (dmg, f, tapped) {
     var rt = G.rt, e = rt.enemy, st = G.stats(); if (rt.lastStand) dmg *= 1 + st.last; if (rt.packT > 0) dmg *= 1 + st.pack; if (rt.still > 0) dmg *= G.powK('still'); if (rt.petBuff.crystal > 0) dmg *= 1.33; if (has(e, 'frenzied')) dmg *= G.restless(e.t);
+    if (tapped) meter(rt.mTap, rt.clock, dmg);
     if (e.shield > 0) { var t = dmg * f; if (t >= e.shield) { dmg = (t - e.shield) / f; e.shield = 0; e.hp -= dmg; } else { e.shield -= t; dmg = t; } } else e.hp -= dmg;
     return dmg;
   };
   function hit(src, raw, info) {
     var rt = G.rt, e = rt.enemy, st = G.stats(); if (!e || e.hp <= 0) return 0; info = info || {};
     var m = (e.boss ? st.boss : 1) * G.bosses.open(e); if (src === 'pet' && has(e, 'armored')) m *= 0.67;
-    var dmg = G.wound(raw * m, src === 'strike' ? 2 : 1);
+    var dmg = G.wound(raw * m, src === 'strike' ? 2 : 1, src === 'strike' && !info.auto && !info.nova);
     G.emit('hit', { src: src, dmg: dmg, el: info.el, crit: info.crit, weak: info.weak, idx: info.idx, nova: info.nova, heavy: info.heavy, auto: info.auto, breaker: info.breaker });
     if (e.hp <= 0) kill(src === 'strike'); return dmg;
   }
@@ -91,8 +108,8 @@
     var s = G.S, rt = G.rt, e = rt.enemy, before = s.cur.gold; if (!e) return;
     reward(e.depth, 1, e.boss, e.sp, null, false); G.emit('kill', { enemy: e, gold: s.cur.gold - before });
     if (byTap && G.knows('shock')) rt.shock = 1;
-    rt.enemy = null; rt.lastStand = false; rt.spawn = e.boss ? 1.1 : SPAWN; s.wave++;
-    if (e.boss || s.wave >= G.wavesAt(s.depth)) { s.wave = 0; if (s.push) { if (s.depth < D.MAX_DEPTH) { s.depth++; G.noteBest(); G.emit('depth', s.depth); } } else if (e.boss) s.depth = Math.max(1, s.depth - 1); }
+    if (boosted()) rt.helped = true; rt.enemy = null; rt.lastStand = false; rt.spawn = e.boss ? 1.1 : SPAWN; s.wave++;
+    if (e.boss || s.wave >= G.wavesAt(s.depth)) { s.wave = 0; if (s.push) { if (s.depth < D.MAX_DEPTH) { if (e.boss || G.mayEnter(s.depth + 1)) { rt.gated = 0; rt.helped = false; s.depth++; G.noteBest(); G.emit('depth', s.depth); } else { if (rt.gated !== s.depth + 1) G.emit('gated', s.depth + 1); rt.gated = s.depth + 1; } } } else if (e.boss) s.depth = Math.max(1, s.depth - 1); }
   }
   G.fail = function (why) {
     var s = G.S, rt = G.rt, was = s.depth, e = rt.enemy, got = 0; if (G.isBoss(was)) G.addScar(was);
@@ -100,8 +117,24 @@
     if (e && e.boss) { got = G.killGold(was) * 5 * G.stats().gold * G.stats().bossGold * G.clamp(1 - e.hp / e.max, 0, 1); s.cur.gold += got; s.stats.gold += got; }
     s.push = false; s.parked = false; s.wave = 0; rt.enemy = null; rt.lastStand = false; rt.spawn = 0.9; rt.failWait = 0; G.emit('fail', { why: why, depth: was, gold: got });
   };
-  G.challenge = function () { var s = G.S, rt = G.rt; if (s.push) return; var here = G.holding(); s.push = true; s.parked = false; if (!here) s.depth = Math.min(D.MAX_DEPTH, s.depth + 1); s.wave = 0; G.noteBest(); rt.enemy = null; rt.spawn = 0.3; G.emit('depth', s.depth); };
-  G.travel = function (d) { var s = G.S, rt = G.rt; if (G.holding() && s.depth >= G.floor() && G.floor() > 1) return; s.depth = G.clamp(d, G.floor(), s.runBest); s.push = s.depth >= s.runBest; s.parked = !s.push; s.wave = 0; rt.enemy = null; rt.spawn = 0.3; G.emit('depth', s.depth); };
+  G.challenge = function () { var s = G.S, rt = G.rt; if (s.push) return; var here = G.holding(); s.push = true; s.parked = false; if (!here) { if (G.mayEnter(s.depth + 1)) s.depth = Math.min(D.MAX_DEPTH, s.depth + 1); else { rt.gated = s.depth + 1; G.emit('gated', rt.gated); } } s.wave = 0; G.noteBest(); rt.enemy = null; rt.spawn = 0.3; G.emit('depth', s.depth); };
+  G.travel = function (d) { var s = G.S, rt = G.rt; if (G.holding() && s.depth >= G.floor() && G.floor() > 1) return; rt.helped = false; s.depth = G.clamp(d, G.floor(), s.runBest); s.push = s.depth >= s.runBest; s.parked = !s.push; s.wave = 0; rt.enemy = null; rt.spawn = 0.3; G.emit('depth', s.depth); };
+
+  /* How far your team reaches on its own. Powers help you beat bosses, they do not carry you past where you can stand: once a power (or
+     anything else that runs out) has helped at a depth, you move on only if an ordinary enemy there falls within these seconds without it.
+     The same is asked before a boss, about the depth behind it, with more patience: the step over a boss is two depths long. */
+  G.HOLD_SECONDS = 15; G.BOSS_HOLD_SECONDS = 30;
+  G.bareTime = function (n) {
+    return G.asBare(function () { var t = 0; for (var w = 0; w < WAVES; w++) t = Math.max(t, G.evalDepth(n, { tps: 4, weak: 0 }, true, true, w).ttk); return t; });
+  };
+  G.canHold = function (n) { var boss = G.isBoss(n), d = boss ? n + 1 : n; return d > D.MAX_DEPTH || G.bareTime(d) <= (boss ? G.BOSS_HOLD_SECONDS : G.HOLD_SECONDS); };
+  function boosted() { var rt = G.rt, k; if (rt.still > 0 || rt.storm > 0 || rt.warcry > 0 || rt.aegis > 0 || G.S.buffs.aurora > 0) return true; for (k in rt.petBuff) if (rt.petBuff[k] > 0) return true; return false; }
+  G.mayEnter = function (n) { return (!G.rt.helped && !G.isBoss(n)) || G.canHold(n); };
+  /* once, for a game that is already deeper than that: back to where the team can stand */
+  G.fallBack = function () {
+    var s = G.S, n = s.depth; if (n <= 1 || G.bareTime(n) <= G.BOSS_HOLD_SECONDS) return 0;
+    while (n > 1 && !G.canHold(n)) n--; s.depth = n; s.wave = 0; if (!s.parked) s.push = true; G.emit('fellBack', n); G.emit('depth', n); return n;
+  };
 
   /* one strike of yours: by tap, by itself, or from Blade Storm. All your tap powers work on every one of them */
   function blows(st) { return G.rt.aegis > 0 ? 1 + G.blowsBonus(st) : 1; }
@@ -111,7 +144,7 @@
     var k = G.knows, sure = rt.petBuff.crit > 0 || rt.focus > 0, crit = sure || Math.random() < st.critc, cd = st.critd * (rt.petBuff.critd > 0 ? 2 : 1), heavy = k('heavy') && rt.strikes % st.heavyEvery === 0, breaker = k('breaker') && Math.random() < 0.01;
     /* the levels of a power count for the whole blow, the part that comes from your heroes included */
     var k2 = G.powK, hot = 1 + rt.combo * st.comboHit, m = hot * (crit ? cd : 1) * (o.weak ? st.weak : 1) * (heavy ? st.heavy : 1) * (breaker ? 100 * G.powK('breaker') : 1) * (o.k || 1) * (rt.rally > 0 ? 2 : 1) * (st.flags.fxOpener && e.taps === 1 ? 8 : 1) * (rt.petBuff.double > 0 ? 2 : 1);
-    var dmg = hit('strike', st.strike * m + st.edge * G.heroNow() * hot * (heavy ? 3 * k2('heavy') : 1) * (o.weak ? k2('weak') : 1) * (breaker ? k2('breaker') : 1) * (o.k || 1) * blows(st), { el: 'radiant', crit: crit, weak: o.weak, heavy: heavy, auto: o.auto, breaker: breaker }), res = { dmg: dmg, crit: crit, weak: o.weak, heavy: heavy, breaker: breaker, combo: rt.combo };
+    var dmg = hit('strike', (st.strike * m + st.edge * G.heroNow() * hot * (heavy ? 3 * k2('heavy') : 1) * (o.weak ? k2('weak') : 1) * (breaker ? k2('breaker') : 1) * (o.k || 1)) * blows(st), { el: 'radiant', crit: crit, weak: o.weak, heavy: heavy, auto: o.auto, breaker: breaker }), res = { dmg: dmg, crit: crit, weak: o.weak, heavy: heavy, breaker: breaker, combo: rt.combo };
     if (st.flags.fxMidas && Math.random() < 0.05) G.S.cur.gold += G.killGold(G.S.depth) * st.gold;
     if (rt.enemy !== e) return res;
     if (crit && st.flags.fxChain && Math.random() < 0.3) hit('strike', (st.strike * cd + st.edge) * blows(st), { el: 'radiant', crit: true, auto: true });
@@ -133,10 +166,10 @@
   /* ---------- powers ---------- */
   G.useAbility = function (id) {
     var s = G.S, rt = G.rt, st = G.stats(), a = D.abById[id]; if (!a || !G.knows(id) || s.cd[id] > 0 || !rt.enemy) return false;
-    s.cd[id] = G.powerCd(id); s.stats.powers++; G.petLearn('power', 1); var dur = G.powerDur(id, st);
+    if (id !== 'harvest') rt.helped = true; s.cd[id] = G.powerCd(id); s.stats.powers++; G.petLearn('power', 1); var dur = G.powerDur(id, st);
     if (id === 'nova') { G.emit('ability', id); G.bosses.push(6); var n = st.flags.fxMeteor ? 2 : 1; for (var i = 0; i < n && rt.enemy; i++) hit('strike', G.novaDamage(st), { nova: true, el: 'ember' }); }
     if (id === 'still') rt.still = dur; if (id === 'storm') rt.storm = dur; if (id === 'warcry') rt.warcry = dur; if (id === 'aegis') rt.aegis = dur; if (id === 'harvest') s.buffs.harvest = dur;
-    if (G.has('focus')) rt.focus = 4;
+    if (G.has('focus')) rt.focus = 4; if (id !== 'harvest') rt.helped = true;
     if (id !== 'nova') G.emit('ability', id); return true;
   };
   /* A press that falls between two enemies is kept, and goes off as the next one appears. When enemies fall the moment they arrive,
@@ -194,13 +227,13 @@
 
   /* ---------- bulk ---------- */
   /* seconds to defeat one enemy at depth d and the time you have. act: { tps, weak } while someone is tapping */
-  G.evalDepth = function (d, act, farm) {
-    var st = G.stats(), e = G.makeEnemy(d, 1, farm), k = G.knows, tps = act ? act.tps : 0, combo = act && k('combo') ? 1 + st.comboHit * st.combo * 0.85 : 1;
+  G.evalDepth = function (d, act, farm, bare, wave) {
+    var st = G.stats(), e = G.makeEnemy(d, wave === undefined ? 1 : wave, farm), k = G.knows, tps = act ? act.tps : 0, combo = act && k('combo') ? 1 + st.comboHit * st.combo * 0.85 : 1;
     var heavy = k('heavy') ? (st.heavyEvery - 1 + st.heavy) / st.heavyEvery : 1, breaker = k('breaker') ? 0.99 + G.powK('breaker') : 1, rally = act && k('rally') ? 1 + 0.25 * G.powK('rally') : 1, duet = act && st.flags.fxDuet ? 1.6 : 1, pat = st.flags.fxPatience && e.boss ? 1.25 : 1;
     var one = st.strike * st.critAvg * heavy * breaker * (st.flags.fxChain ? 1 + 0.3 * st.critc : 1), edge = st.edge * rally, weakShare = act && k('weak') && tps > 0 ? Math.min(0.5, 0.42 * act.weak * Math.sqrt(st.weakRate) / tps) : 0;
-    var storm = (act || G.perk('autoPower')) && k('storm') ? G.powerDur('storm', st) * 12 * Math.sqrt(st.power) / G.powerCd('storm') * (e.boss ? 2.2 : 1) : 0, tap = one * (st.autos + storm * G.powK('storm') + tps * combo * (1 + weakShare * (st.weak - 1))) + edge * (st.autos + storm * G.powK('storm') + tps * combo * (1 + weakShare * (G.powK('weak') - 1))) * (k('heavy') ? 1 + 3 * (G.powK('heavy') - 1) / st.heavyEvery : 1);
+    var storm = !bare && (act || G.perk('autoPower')) && k('storm') ? G.powerDur('storm', st) * 12 * Math.sqrt(st.power) / G.powerCd('storm') * (e.boss ? 2.2 : 1) : 0, tap = one * (st.autos + storm * G.powK('storm') + tps * combo * (1 + weakShare * (st.weak - 1))) + edge * (st.autos + storm * G.powK('storm') + tps * combo * (1 + weakShare * (G.powK('weak') - 1))) * (k('heavy') ? 1 + 3 * (G.powK('heavy') - 1) / st.heavyEvery : 1);
     if (act && st.flags.fxOpener && !e.boss) tap *= 1.3;
-    var pet = st.petDps * (has(e, 'armored') ? 0.67 : 1), pw = act || G.perk('autoPower'), cry = pw && k('warcry') ? 1 + G.warcryBonus(st) * Math.min(1, G.powerDur('warcry', st) / G.powerCd('warcry')) * (e.boss ? 2 : 1) : 1, ults = pw ? 1 + 0.55 * st.ultRate * st.ultPow * st.heroes.length / 6 : 1, crush = pw && k('aegis') ? 1 + G.blowsBonus(st) * Math.min(1, G.powerDur('aegis', st) / G.powerCd('aegis')) : 1;
+    var pet = st.petDps * (has(e, 'armored') ? 0.67 : 1), pw = !bare && (act || G.perk('autoPower')), cry = pw && k('warcry') ? 1 + G.warcryBonus(st) * Math.min(1, G.powerDur('warcry', st) / G.powerCd('warcry')) * (e.boss ? 2 : 1) : 1, ults = pw ? 1 + 0.55 * st.ultRate * st.ultPow * st.heroes.length / 6 : 1, crush = pw && k('aegis') ? 1 + G.blowsBonus(st) * Math.min(1, G.powerDur('aegis', st) / G.powerCd('aegis')) : 1;
     var hero = st.heroDps * G.heroVs(e, { boss: 1 }) * (has(e, 'venomous') ? 0.8 : 1) * rally * duet * pat * cry * ults + (st.answer ? st.answer * G.powK('second') * (st.autos + tps) * (st.heroes[0] ? st.heroes[0].dps * st.heroes[0].interval : 0) : 0);
     var nova = pw && k('nova') ? G.novaDamage(st) * (st.flags.fxMeteor ? 2 : 1) / (e.boss ? Math.min(G.powerCd('nova'), 30) : G.powerCd('nova')) : 0;
     var bt = e.boss ? st.bossTime * D.bossRank[e.rank].time + (st.flags.fxSecond ? 10 : 0) + (e.major && !st.flags.set_stone ? D.strike.harm * G.bosses.idle.harm * (st.bossTime * D.bossRank[e.rank].time) / (D.strike.every + D.strike.gather) : 0) : 60, bm = e.boss ? st.boss * (e.major ? G.bosses.idle.gain : 1) * (st.last ? 1 + 0.3 * (st.last + 0.3) : 1) : 1, petAb = pw && st.pack ? 1 + st.pack * 0.12 : 1, dps = (tap * crush + pet + hero + nova) * bm * petAb, vsShield = (tap * crush * 2 + pet + hero * 0.6 + nova * 2) * bm;
@@ -226,13 +259,14 @@
         if (!boss && !(ev.ttk <= 20)) { if (!isFinite(per)) { spend(left); break; } chunk = Math.min(left, piece); reward(d, chunk / per, false, null, sum, offline); spend(chunk); continue; }
         var waves = G.wavesAt(d), need = boss ? 1 : Math.max(1, waves - s.wave), k = Math.min(need, Math.floor(left / per)); if (k < 1) break;
         reward(d, k, boss, boss ? ev.enemy.sp : null, sum, offline); spend(k * per); s.wave += k;
+        if (!boss && s.wave >= waves && (G.isBoss(d + 1) || G.perk('autoPower')) && !G.canHold(d + 1)) { s.wave = 0; chunk = Math.min(left, piece); reward(d, chunk / per, false, null, sum, offline); spend(chunk); continue; }
         if (boss || s.wave >= waves) { s.wave = 0; s.depth = Math.min(D.MAX_DEPTH, s.depth + 1); G.lawCheck(); G.noteBest(); }
       } else {
         if (boss) { s.depth = Math.max(1, d - 1); s.wave = 0; G.lawCheck(); continue; }
         chunk = s.settings.autoRetry && !s.parked ? Math.min(left, piece) : left;
         if (!isFinite(per)) { spend(left); break; }
         reward(d, chunk / per, false, null, sum, offline); spend(chunk);
-        if (s.settings.autoRetry && !s.parked && left > 0) { s.push = true; if (!hold) s.depth = Math.min(D.MAX_DEPTH, d + 1); s.wave = 0; G.lawCheck(); G.noteBest(); }
+        if (s.settings.autoRetry && !s.parked && left > 0) { s.push = true; if (!hold && (!(G.isBoss(d + 1) || G.perk('autoPower')) || G.canHold(d + 1))) s.depth = Math.min(D.MAX_DEPTH, d + 1); s.wave = 0; G.lawCheck(); G.noteBest(); }
       }
     }
     sum.to = s.depth; if (G.rt) { G.rt.enemy = null; G.rt.spawn = 0.3; } return sum;
